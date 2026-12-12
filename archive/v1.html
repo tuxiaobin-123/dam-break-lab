@@ -1,0 +1,117 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DamBreak Lab · 溃坝实验室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080f19;color:#e6eff8;font:14px system-ui,"Microsoft Yahei",sans-serif;--a:#4fe2d1;--b:#8fa6bf;--l:#233449}header,footer,.row,nav{display:flex;align-items:center;gap:12px}header{height:66px;border-bottom:1px solid var(--l);padding:0 2vw}strong{font-size:20px;letter-spacing:-.6px}small,label,p,footer{color:var(--b);font-size:12px}i{font-style:normal;color:var(--a)}button,select{background:#152335;color:#cddded;border:1px solid #30435a;padding:8px 12px;border-radius:7px;cursor:pointer;font:inherit;font-size:13px}button:hover,select:hover{border-color:var(--a)}.on{color:var(--a);background:#123538;border-color:#296060}.end{margin-left:auto}main{display:grid;grid-template-columns:232px 1fr;gap:14px;margin:16px 2vw}aside,section,article,dialog{border:1px solid var(--l);background:#0e1928;border-radius:13px;overflow:hidden}aside{padding:19px}h3{margin:0 0 15px;font-size:15px}label{display:block;margin:18px 0 8px}output{float:right;color:var(--a);font:14px monospace}input{accent-color:var(--a);width:100%;cursor:pointer;margin:0}aside select{width:100%}hr{border:0;border-top:1px solid var(--l);margin:20px 0}p{line-height:1.8}#desk{display:grid;gap:12px;min-width:0;grid-template-rows:auto minmax(305px,1fr) auto}#metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}article{padding:13px 16px}b{display:block;font:600 23px ui-monospace,monospace;margin-top:5px}#scene{position:relative;background:radial-gradient(ellipse at 47% 48%,#17334a,#0c1726 75%)}canvas{display:block;width:100%;height:100%}#tank{position:absolute;touch-action:none;cursor:grab}nav{position:absolute;top:14px;left:16px;right:16px;gap:5px}footer{position:absolute;bottom:0;width:100%;padding:12px 16px;background:#0e1928;border-top:1px solid var(--l)}#play{background:var(--a);color:#062629;font-weight:bold;min-width:76px}#time{flex:1;min-width:40px}#clock{white-space:nowrap;font:13px monospace;color:white}#plot{height:clamp(135px,20vh,240px)}#graph{padding:14px 16px 4px}.row{flex-wrap:wrap}dialog{color:inherit;max-width:min(540px,92vw);padding:26px;overflow:auto}dialog::backdrop{background:#020814c9}dialog p{font-size:14px;color:#bfccdc}.tag{font:11px monospace;letter-spacing:1px;color:var(--a)}@media(min-width:951px){main{min-height:calc(100vh - 98px)}}@media(max-width:950px){main{grid-template-columns:1fr}aside{grid-row:2}#desk{grid-template-rows:auto 380px auto}header small{display:none}}@media(max-width:620px){#metrics{grid-template-columns:1fr 1fr}header{gap:5px}strong{font-size:16px}button,select{padding:6px;font-size:12px}nav span,footer small,.hide{display:none}footer{flex-wrap:wrap;gap:6px;padding:10px}#clock{font-size:11px}#time{order:6;flex-basis:100%}#plot{height:155px}b{font-size:19px}}
+</style>
+<header><svg width="34" height="34" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#4fe2d1"/><path d="M6 10h10v15M21 10v8q4 7 10 6M6 16h6M6 22h6" stroke="#0a2633" fill="none" stroke-width="3"/></svg><strong>DamBreak Lab</strong><small> /　溃坝水动力实验室</small><button class="end" onclick="info.showModal()">模型说明</button><button class="on" id="save">↓ 导出 CSV</button></header>
+<main><aside><div class="tag">EXPERIMENT　/　01</div><h2 style="font-size:19px">理想水槽实验</h2>
+<select id="mode"><option>Ritter 干床溃坝</option><option>静水守恒测试</option></select>
+<hr><h3>初始条件</h3>
+<label>上游水深 H <output id="hv"></output></label><input aria-label="初始水深" type="range" id="depth" min=".4" max="1.6" step=".1" value="1">
+<label>挡板位置 x₀ <output id="xv"></output></label><input aria-label="挡板位置" type="range" id="gate" min="12" max="24" step="2" value="20">
+<label>计算网格</label><select id="grid"><option>100</option><option>200</option><option>400</option><option selected>800</option><option>1600</option></select>
+<label>波前识别阈值 h / H</label><select id="eps"><option value=".0001">0.01%</option><option selected value=".001">0.1%</option><option value=".01">1%</option></select>
+<p id="details"></p><small id="warn" style="color:#ffbc63"></small><hr><div class="row"><i>●</i> HLL 有限体积法</div><p>水平无摩阻水槽 · 40 m × 1 m<br>反射边界 · 自适应 CFL 0.45<br>终点取理论波触壁前，最长 3 s。</p><button style="width:100%" id="reset">恢复默认实验</button></aside>
+<div id="desk"><div id="metrics"></div>
+<section id="scene"><canvas id="tank"></canvas><nav><span class="tag">FLUME　/　01</span><button class="end on" id="iso">三维</button><button id="side">侧视</button><button id="topview">俯视</button><button id="wire">网格</button></nav>
+<footer><button id="play">▶ 播放</button><button id="zero" title="回到起点">↺</button><button id="step">单帧 ›</button><input id="time" aria-label="时间轴" type="range" min="0" max="150" value="75"><span id="clock"></span><select id="speed"><option>.25×</option><option>.5×</option><option selected>1×</option><option>2×</option><option>5×</option></select></footer></section>
+<section id="graph"><div class="row"><select id="field"><option>水深 h (m)</option><option>流速 u (m/s)</option><option>水深偏差 (m)</option></select><small class="end"><i>━━ 数值解</i>　<span style="color:#ffbc63">┄┄ 解析解</span></small></div><canvas id="plot"></canvas></section></div></main>
+<dialog id="info"><button style="float:right" onclick="info.close()">关闭</button><h3>一维浅水方程 · v1.0</h3><p>守恒量为水深 h 与单宽流量 q = hu。质量方程 ∂ₜh + ∂ₓq = 0，动量方程 ∂ₜq + ∂ₓ(qu + gh²/2) = 0。取 g = 9.81 m/s²，一阶 HLL 通量与显式 Euler 推进。单帧为输出间隔，包含若干自适应时间步。</p>
+<p>令 c = √(gH)，ξ = (x − x₀)/t。扇形区 −c ≤ ξ ≤ 2c 内，h = (2c − ξ)²/(9g)，u = 2(c + ξ)/3。左侧为原静水，右侧干床速度记零。干床理论波前 x₀ + 2ct。偏差图的解析基线为零。</p>
+<p>数值波前取最右一个达到阈值的单元右边界。它与理论零水深位置的差包含阈值影响。水深 RMSE 按全槽单元中心计算。水量误差为相对初始体积的绝对偏差。静水模式全槽同深。</p>
+<p>拖动水槽旋转。为便于观察，宽度与高度放大，水面沿宽度均匀展开。网格为显示参考线。CSV 导出当前帧。此模型仅用于教学，不包含坝体破坏、地形、湍流或实际洪水预报。</p><a style="color:cyan" href="https://doi.org/10.1002/fld.3741" target="_blank">SWASHES 解析基准 ↗</a></dialog>
+<script>
+const $=s=>document.getElementById(s),g=9.81,A=n=>new Float64Array(n);
+let N,H,X,T,dx,still,frames,idx=75,playing=false,last,pos,yaw=.35,pitch=.49;
+function solve(){
+ N=+$('grid').value;H=+$('depth').value;X=+$('gate').value;still=$('mode').selectedIndex;dx=40/N;
+ T=still?3:Math.min(3,.97*Math.min(X,(40-X)/2)/Math.sqrt(g*H));
+ let h=A(N),q=A(N),u=A(N),c=A(N),f=A(N+1),m=A(N+1),t=0;
+ for(let i=0;i<N;i++)h[i]=still||(i+.5)*dx<X?H:0;
+ frames=[];
+ for(let k=0;k<=150;k++){
+ let target=T*k/150;
+ while(t<target-1e-13){
+ let max=0;
+ for(let i=0;i<N;i++){u[i]=h[i]>1e-12?q[i]/h[i]:0;c[i]=Math.sqrt(g*h[i]);max=Math.max(max,Math.abs(u[i])+2*c[i])}
+ let dt=Math.min(.45*dx/max,target-t);
+ for(let j=0;j<=N;j++){
+ let a=Math.max(0,j-1),b=Math.min(N-1,j),l=h[a],r=h[b],v=j?u[a]:-u[a],w=j<N?u[b]:-u[b];
+ let L=l?Math.min(v-c[a],w-c[b]):w-2*c[b],R=r?Math.max(v+c[a],w+c[b]):v+2*c[a];
+ let p=l*v,s=r*w,P=p*v+.5*g*l*l,S=s*w+.5*g*r*r;
+ if(L>=0){f[j]=p;m[j]=P}else if(R<=0){f[j]=s;m[j]=S}else{f[j]=(R*p-L*s+L*R*(r-l))/(R-L);m[j]=(R*P-L*S+L*R*(s-p))/(R-L)}
+ }
+ for(let i=0;i<N;i++){h[i]+=dt/dx*(f[i]-f[i+1]);q[i]+=dt/dx*(m[i]-m[i+1]);if(!(h[i]>=0)||!Number.isFinite(q[i]))throw Error('invalid state')}
+ t+=dt;
+ }
+ frames.push({h:h.slice(),q:q.slice(),t:target})
+ }
+}
+function data(){
+ let {h,q,t}=frames[idx],c=Math.sqrt(g*H),front=0,sum=0,err=0,rows=[];
+ for(let i=0;i<N;i++){let x=(i+.5)*dx,z=(x-X)/t,a=still||z< -c?H:z>2*c?0:(2*c-z)**2/(9*g),v=still||z< -c||z>=2*c?0:2*(c+z)/3;
+ if(h[i]>=H*+$('eps').value)front=(i+1)*dx;
+ sum+=h[i];err+=(h[i]-a)**2;rows.push([x,h[i],a,h[i]>1e-12?q[i]/h[i]:0,v,h[i]-a,q[i]])}
+ return {rows,h,t,front,exact:X+2*c*t,rmse:Math.sqrt(err/N),vol:sum*dx}
+}
+function ctx(id){
+ let el=$(id),W=el.clientWidth,B=el.clientHeight,d=devicePixelRatio;
+ el.width=W*d;el.height=B*d;let C=el.getContext('2d');C.scale(d,d);C.font='12px system-ui';C.textAlign='center';return [C,W,B]
+}
+function draw(){
+ let {rows,h,t,front,exact,rmse,vol}=data(),V=H*(still?40:X);
+ $('metrics').innerHTML=[['数值波前',still?'—':front.toFixed(2),'m'],['波前差值 Δx',still?'—':(front-exact).toFixed(3),'m'],['水深 RMSE',(rmse*1000).toFixed(2),'mm'],['水量相对误差',Math.abs(vol/V*100-100).toExponential(1),'%']].map(([s,v,u])=>'<article><small>'+s+' · '+u+'</small><b>'+v+'</b></article>').join('');
+ $('clock').textContent=t.toFixed(2)+' / '+T.toFixed(2)+' s';$('time').value=idx;
+ $('warn').textContent=(!still&&t>0&&Math.abs(front-exact)>.05*(exact-X))?'波前误差超过传播距离的 5%':'';let [C,W,B]=ctx('tank'),cs=Math.cos(yaw),sn=Math.sin(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch),D=6,Z=5.5;
+ let scale=Math.min((W-48)/(40*cs+D*sn),(B-165)/((40*sn+D*cs)*sp+Z*cp)),cy=B/2-4+scale*Z*cp/2;
+ function P(x,y,z=0){return [W/2+scale*((x-20)*cs-(y-3)*sn),cy+scale*(((x-20)*sn+(y-3)*cs)*sp-z*Z*cp)]}
+ function path(ps,fill,line,width=1){C.beginPath();ps.forEach(p=>C.lineTo(...p));if(fill){C.closePath();C.fillStyle=fill;C.fill()}if(line){C.lineWidth=width;C.strokeStyle=line;C.stroke()}}
+ function txt(s,[x,y],off,col='#9db5ca'){C.fillStyle=col;C.fillText(s,x,y+off)}
+ const base=z=>[P(0,0,z),P(40,0,z),P(40,D,z),P(0,D,z),P(0,0,z)];
+ path(base(-.08),'#050f19','#384c60');path(base(0),'#1d3447','#698095');
+ for(let j=0;j<=40;j++)path([P(j,0),P(j,D)],null,'#395367');
+ for(let j=0;j<=D;j++)path([P(0,j),P(40,j)],null,'#395367');
+ for(let j=0;j<=40;j+=W<600?10:5)txt(j+' m',P(j,D),19);
+ path([P(0,0),P(0,0,1.2),P(40,0,1.2),P(40,0)],'#86d9ff0b','#60788a');
+ let end=N;while(end&&h[end-1]<1e-10)end--;
+ function edge(y){let pts=[];for(let i=0;i<end;i++){pts.push(P(i*dx,y,h[i]),P((i+1)*dx,y,h[i]))}return pts}
+ let near=edge(D),far=edge(0);
+ let grad=C.createLinearGradient(0,cy-scale*Z,0,cy+scale*3);grad.addColorStop(0,'#25c7e1');grad.addColorStop(1,'#08428a');
+ path([...far,...near.slice().reverse()],'#36d8d5','#94fff1');
+ for(let j=1;j<D;j++)path(edge(j),null,'#e1fff94d');
+ for(let j=0;j<end;j+=N/40)path([P(j*dx,0,h[j]),P(j*dx,D,h[j])],null,'#086c8544');
+ path([P(0,D),...near,P(end*dx,D)],grad,'#58d2ee');
+ if(end)path([P(end*dx,0),far.at(-1),near.at(-1),P(end*dx,D)],'#0879a4','#69e4f9');
+ if($('wire').classList.contains('on'))for(let j=0;j<end;j+=N/80)path([P(j*dx,D),P(j*dx,D,h[j]),P(j*dx,0,h[j])],null,'#e6ffff6b');
+ path(base(1.2),null,'#aacfe24d');
+ for(let j of [0,40])path([P(j,D),P(j,D,1.2)],null,'#93b3c5');
+ if(!still){
+ C.setLineDash([4,4]);path([P(X,D),P(X,D,1.36),P(X,0,1.36),P(X,0)],idx?null:'#ffc36588','#ffc365',1.5);C.setLineDash([]);
+ txt('移坝位置 '+X+' m',P(X,0,1.36),-8,'#ffcb83');
+ if(idx){path([P(front,0),P(front,D)],null,'#7cffe3',2);path([P(front,0),P(front,0,1)],null,'#7cffe3');if((front-X)*scale>90)txt(front.toFixed(2)+' m',P(front,0,1),-6,'#7cffe3')}
+ }
+ C.textAlign='left';C.fillStyle='#a4bacc';C.fillText('水量 '+vol.toFixed(3)+' m³　 ·　宽高放大显示'+(W>500?'　 ·　拖动旋转':''),16,B-(W<590?92:73));
+ chart(rows)
+}
+function chart(rows){
+ let [c,w,b]=ctx('plot'),k=$('field').selectedIndex,a=1+2*k,max=k===0?H*1.1:k===1?2.2*Math.sqrt(g*H):Math.max(.001,...rows.map(r=>Math.abs(r[5])))*1.1,min=k===2?-max:0;
+ let x=s=>47+(w-77)*s/40,y=v=>12+(b-40)*(max-v)/(max-min);
+ for(let i=0;i<=4;i++){let v=min+(max-min)*i/4;c.fillStyle='#96adc4';c.fillText(v.toFixed(k===2?3:2),22,y(v)+4);c.fillStyle='#24374b';c.fillRect(47,y(v),w-77,1)}
+ for(let j=0;j<=40;j+=w<500?10:5){c.fillStyle='#96adc4';c.fillText(j+' m',x(j),b-7)}
+ for(let l=0;l<2;l++){c.beginPath();c.setLineDash(l?[6,4]:[]);c.strokeStyle=l?'#ffbc63':'#4fe2d1';c.lineWidth=2;for(let r of rows)c.lineTo(x(r[0]),y(k===2&&l?0:r[a+l]));c.stroke()}
+}
+function pause(){playing=false;$('play').textContent='▶ 播放'}
+function init(){pause();$('hv').textContent=(+$('depth').value).toFixed(1)+' m';$('xv').textContent=$('gate').value+' m';solve();$('gate').disabled=$('eps').disabled=!!still;$('details').textContent='Δx = '+dx+' m　·　151 帧';draw()}
+function tick(now){if(!playing)return;pos+=(now-last)*.15/T*parseFloat($('speed').value);last=now;let n=Math.min(150,Math.floor(pos));if(n!==idx){idx=n;draw()}if(idx===150)pause();else requestAnimationFrame(tick)}
+$('play').onclick=()=>{if(playing)return pause();if(idx===150)idx=0;pos=idx;last=performance.now();playing=true;$('play').textContent='Ⅱ 暂停';requestAnimationFrame(tick)};
+$('time').oninput=()=>{pause();idx=+$('time').value;draw()};
+$('zero').onclick=()=>{pause();idx=0;draw()};$('step').onclick=()=>{pause();idx=Math.min(150,idx+1);draw()};
+for(let s of ['grid','mode','depth','gate'])$(s).onchange=init;
+$('eps').onchange=$('field').onchange=window.onresize=draw;
+function view(i){['iso','side','topview'].forEach((s,j)=>$(s).classList.toggle('on',i===j));yaw=i?0:.35;pitch=[.49,0,Math.PI/2][i];draw()}
+;['iso','side','topview'].forEach((s,i)=>$(s).onclick=()=>view(i));
+$('wire').onclick=()=>{$('wire').classList.toggle('on');draw()};
+let el=$('tank');el.onpointerdown=e=>el.setPointerCapture(e.pointerId);el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId)){yaw=Math.max(0,Math.min(1.35,yaw+e.movementX*.007));pitch=Math.max(0,Math.min(1.57,pitch+e.movementY*.007));draw()}};
+$('reset').onclick=()=>{for(let [s,v] of Object.entries({depth:1,gate:20,grid:800,eps:.001}))$(s).value=v;for(let s of ['field','mode'])$(s).selectedIndex=0;$('speed').selectedIndex=2;$('wire').classList.remove('on');idx=0;init();view(0)};
+$('save').onclick=()=>{let {rows,t}=data(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['x_m,h_m,exact_h_m,u_ms,exact_u_ms,dh_m,q_m2s,t_s,H_m,x0_m,still,threshold_ratio\n'+rows.map(r=>[...r,t,H,X,still,$('eps').value].join(',')).join('\n')]));a.download='DamBreak_'+N+'_'+t.toFixed(3)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+init()
+</script></html>
