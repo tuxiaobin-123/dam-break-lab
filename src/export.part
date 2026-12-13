@@ -1,5 +1,5 @@
 const fs=require('fs');
-current=simulate();
+current=simulate(4,2.65,!process.argv.includes('--no-island'));
 build();fs.writeFileSync('base.bin',new Float32Array(base));console.log('triangles',base.length/21);fs.writeFileSync('gate.bin',gateMesh());
 let info=[];
 current.frames.forEach((f,i)=>{

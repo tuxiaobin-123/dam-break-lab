@@ -160,6 +160,17 @@ def save_project(out):
 if __name__=='__main__':
  args=sys.argv[sys.argv.index('--')+1:]
  if args[0]=='blend':save_project(args[1])
+ elif args[0]=='top':
+  gate.hide_render=True
+  obj('Flow 060','mesh/60.bin',True)
+  camera.location=(24.8,0,35)
+  camera.rotation_euler=(0,0,math.pi/2)
+  cam.type='ORTHO'
+  cam.ortho_scale=25.2
+  scene.render.resolution_x=720
+  scene.render.resolution_y=810
+  scene.render.filepath=str(Path(args[1]).resolve())
+  bpy.ops.render.render(write_still=True)
  else:
   Path('frames').mkdir(exist_ok=True)
   for k in (range(121) if args[0]=='all' else map(int,args)):draw(k)
