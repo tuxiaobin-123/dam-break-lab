@@ -1,4 +1,4 @@
-// Two-dimensional, unsplit finite volumes on a square grid. Reflecting walls.
+// Two-dimensional, unsplit finite volumes on a square grid. Reflecting walls except the rain case outlet.
 const X=14,G=9.81,K=120,T=6,DT=T/K,cut=.012,S=1.18;
 const clamp=(a,b,c)=>Math.max(b,Math.min(c,a)),sq=x=>x*x;
 function terrain(x,y,island=true){
@@ -17,14 +17,22 @@ function terrain(x,y,island=true){
  z+=1.58*exp(-sq((u-18.9)/1.46)-sq((y-1.85)/1.16));
  return z<3.5?z:3.5+(z-3.5)*.69
 }
-function simulate(res=4,level=2.65,island=true,test='',progress=null){
- const nx=40*res,ny=24*res,n=nx*ny,dx=1/res;
+function simulate(res=4,level=2.65,island=true,test='',progress=null,basin=null){
+ const nx=40*res,ny=24*res,n=nx*ny,dx=basin?50:1/res;
+ // Rainfall-runoff exercise, 4 km by 2.4 km, 30 second output spacing.
+ const interval=basin?30:DT;
+ let cumulativeRain=0,cumulativeOutflow=0;
  const alloc=()=>new Float64Array(n),h=alloc(),a=alloc(),b=alloc(),z=alloc(),u=alloc(),v=alloc(),dh=alloc(),da=alloc(),db=alloc();
  const frames=[];let time=0,steps=0,min=1e5,drift=0,V=0,peak=0,maximum=0,lat=0;
  for(let i=0;i<n;i++){
  let x=(i%nx+.5)*dx,y=(Math.floor(i/nx)+.5)*dx-12;
  z[i]=test==='flat'?0:terrain(x,y,island);
  h[i]=x<X||test==='still'?Math.max(0,level-z[i]):0;
+ if(basin){
+   const cross=((i/nx|0)+.5-ny/2)*dx;
+   z[i]=.003*(nx-1-i%nx)*dx+.012*Math.abs(cross);
+   h[i]=0;
+ }
  V+=h[i]*dx*dx
  }
  // Hydrostatic reconstruction with Rusanov flux. The common cell pressure
@@ -38,7 +46,7 @@ function simulate(res=4,level=2.65,island=true,test='',progress=null){
  dh[i]-=F;dh[j]+=F;dm[i]-=R+B;dm[j]+=R-B;dl[i]-=A;dl[j]+=A;
  }
  for(let k=0;k<=K;k++){
- let target=DT*k;
+ let target=interval*k;
  while(time<target-1e-12){
  let rate=.001;
  for(let i=0;i<n;i++){
@@ -46,19 +54,44 @@ function simulate(res=4,level=2.65,island=true,test='',progress=null){
  rate=Math.max(rate,Math.abs(u[i])+Math.abs(v[i])+2*Math.sqrt(G*h[i]))
  }
  let dt=Math.min(.35*dx/rate,target-time);
+ let rain=0,discharge=0;
+ if(basin){
+   dt=Math.min(dt,5);
+   const minute=Math.floor(time/60);
+   const intensity=basin.rain[minute]||0;
+   rain=Math.max(0,intensity-basin.loss)/3600000;
+   dt=Math.min(dt,60*(minute+1)-time);
+   cumulativeRain+=dt*rain*dx*dx*n;
+ }
  dh.fill(0);da.fill(0);db.fill(0);
  for(let j=0;j<ny;j++)for(let i=j*nx,end=i+nx;i<end;i++){
  if(i+1<end)flux(i,i+1,u,v,da,db);
  if(j<ny-1)flux(i,i+nx,v,u,db,da)
  }
  function wall(i,m,d,sign){let w=m[i];d[i]+=h[i]*w*(sign*w-Math.abs(w)-Math.sqrt(G*h[i]))}
- for(let j=0;j<ny;j++){wall(j*nx,u,da,1);wall(j*nx+nx-1,u,da,-1)}
+ for(let j=0;j<n;j+=nx){
+   wall(j,u,da,1);
+   const end=j+nx-1;
+   if(basin && u[end]>=0){
+     // Transmissive right face with zero-gradient state, outward flow only.
+     const out=h[end]*u[end];
+     dh[end]-=out;
+     da[end]-=out*u[end];
+     db[end]-=out*v[end];
+     discharge+=out*dx;
+   }else wall(end,u,da,-1);
+ }
+ cumulativeOutflow+=discharge*dt;
  for(let j=0;j<nx;j++){wall(j,v,db,1);wall(n-nx+j,v,db,-1)}
  for(let i=0;i<n;i++){
- h[i]+=dt/dx*dh[i];min=Math.min(min,h[i]);
+ h[i]+=dt/dx*dh[i]+dt*rain;min=Math.min(min,h[i]);
  if(!(h[i]>=0))throw Error('nonphysical depth');
  if(h[i]<=1e-7){a[i]=b[i]=0;continue}
  a[i]+=dt/dx*da[i];b[i]+=dt/dx*db[i];
+ if(basin){
+   const drag=1+dt*G*basin.roughness**2*Math.hypot(a[i],b[i])/h[i]**(7/3);
+   a[i]/=drag;b[i]/=drag;
+ }
  if(!Number.isFinite(a[i]+b[i]))throw Error('momentum');
  }
  steps++;time+=dt;if(steps>18000)throw Error('step limit')
@@ -73,8 +106,13 @@ function simulate(res=4,level=2.65,island=true,test='',progress=null){
  if(i%nx>=X*res)area+=dx*dx;
  speed=Math.max(speed,Math.hypot(a[i],b[i])/h[i]);lat=Math.max(lat,Math.abs(b[i]/h[i]));wet++;front=Math.max(front,(i%nx+1)*dx)
  }
- drift=Math.max(drift,Math.abs(volume/V-1));peak=Math.max(peak,speed);maximum=Math.max(maximum,hmax);
- frames.push({t:target,volume,area,speed,hmax,front,D});
+ const error=basin?Math.abs(volume+cumulativeOutflow-cumulativeRain)/Math.max(1,cumulativeRain):Math.abs(volume/V-1);
+ drift=Math.max(drift,error);peak=Math.max(peak,speed);maximum=Math.max(maximum,hmax);
+ if(basin){
+   let outlet=0;
+   for(let j=nx-1;j<n;j+=nx)outlet+=Math.max(a[j],0)*dx;
+   frames.push({t:target,volume,hmax,D,outlet,cumulativeOutflow,cumulativeRain});
+ }else frames.push({t:target,volume,area,speed,hmax,front,D});
  if(progress&&k%10===0)progress(k)
  }
  return {frames,z,nx,ny,dx,level,island,stats:{steps,min,drift,V,peak,maximum,lat}}

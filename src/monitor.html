@@ -1,11 +1,69 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>坝体监测工作台 · DamBreak Lab</title>
-<style>
-*{box-sizing:border-box}body{margin:0;color:#173531;background:#f1f4ef;font:15px/1.5 system-ui,'Microsoft Yahei',sans-serif}header{background:#102f2b;color:#fff;padding:15px max(4vw,20px);display:flex;align-items:center;gap:20px}header b{font-size:18px}header a{color:#a8dfd3;margin-left:auto}main{max-width:1390px;margin:auto;padding:26px 4vw}h1,h2,p{margin:0}h1{font-size:clamp(27px,3vw,42px);letter-spacing:-1.5px}h2{font-size:19px}.row,.head{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.head{justify-content:space-between}.muted,small{color:#4d6861}.row{margin:10px 0}.grid{display:grid;grid-template-columns:minmax(250px,0.8fr) minmax(0,1.7fr);gap:16px;margin:18px 0}.card{background:white;border:1px solid #cfdbd2;border-radius:12px;padding:18px}.stage{background:#153d37;color:#e4f4ea}.stage small{color:#b3d8c9}button,select,input{font:inherit;border:1px solid #b6c8bd;border-radius:6px;padding:6px 10px;background:white;color:#163e35}button,a,select,input[type=range]{cursor:pointer}button:hover{background:#e4f4e8}button:focus-visible,a:focus-visible{outline:3px solid #dd9c45}.metrics{display:flex;gap:23px;flex-wrap:wrap;margin:12px 0}.metrics b{display:block;font-size:22px}.metrics span{font-size:12px;color:#4d6861}canvas{display:block;width:100%}#map{height:195px;cursor:pointer}#plot{height:270px;cursor:crosshair}#seek{flex:1;min-width:85px;accent-color:#147762}.pill{background:#d5eddb;border-radius:20px;padding:4px 10px;font-size:13px}.legend{font-size:13px;color:#47645a}.obs{color:#166a5c}.pred{color:#93620b}.detail{padding:10px 0;border-top:1px solid #dde6df}.foot{padding-top:12px}.error{color:#a83124}input[type=file]{max-width:100%}.tools{display:grid;grid-template-columns:1fr 1fr;gap:16px}details summary{cursor:pointer}code{overflow-wrap:anywhere}#answer{white-space:pre-wrap}#station{max-width:100%}@media(max-width:830px){.grid,.tools{grid-template-columns:1fr}.card{padding:14px}.metrics{gap:17px}header{gap:10px}#map{height:165px}}
-</style>
-<header><b>DamBreak Lab</b><span>结构监测</span><a href="index.html">返回洪水演进 ↗</a></header>
-<main><div class="head"><div><h1>坝体位移监测</h1><p class="muted">定位测点，查看水位、气温与位移，回查留出时段的预测偏差。</p></div><span class="pill" id="source"></span></div>
-<div class="grid"><section class="card stage"><h2>测点布置</h2><small>坝段立体示意 · 点击圆点切换</small><canvas id="map" aria-label="坝段示意，可使用下方选择框切换"></canvas><label>当前测点　<select id="station"></select></label><p id="stationNote" class="foot"></p></section>
-<section class="card"><div class="head"><h2>位移过程线</h2><span class="legend"><b class="obs">━ 观测列</b>　<b class="pred">┄ 模型估计</b>　浅绿底为留出期</span></div><div class="metrics" id="metrics"></div><canvas id="plot" aria-label="位移随日期变化，用下方时间轴查看数值"></canvas><div class="row"><label for="seek">日期</label><input type="range" id="seek" min="0" step="1"><output id="day"></output></div><p class="detail" id="detail"></p><div class="row"><button id="worst">定位留出期最大误差</button><button id="gap">下一处缺测</button></div></section></div>
-<div class="tools"><section class="card"><h2>测点查询与简报</h2><p class="muted">按当前测点和日期查询。简报保留数据来源、训练区间和误差。</p><div class="row"><select id="question" aria-label="查询内容"><option>当天水位与气温</option><option>缺测与异常复核</option><option>模型与留出验证</option></select><button id="ask">查询</button><button id="report">导出简报</button></div><p id="answer" aria-live="polite"></p></section>
-<section class="card"><h2>数据接入</h2><p class="muted">按日导入单测点 CSV，文件在当前浏览器内解析。位移空值保留为缺测。</p><div class="row"><button id="template">下载当前测点 CSV</button><label>导入 <input type="file" accept=".csv,text/csv" id="file"></label></div><details><summary>字段、单位与模型说明</summary><p>表头为 <code>date,level_m,temp_c,disp_mm</code>。日期使用 YYYY-MM-DD，连续逐日且唯一。水位为米，气温为摄氏度，位移为毫米，同一列采用统一方向。按日期排序后前 70% 拟合线性回归，特征为当日水位、气温和时间。后 30% 仅作留出验证。残差超过三倍训练残差标准差时标记待复核。</p></details><p id="message" role="status"></p></section></div></main><script>
+<title>水工程安全监控 · DamBreak Lab</title>
+<style>/*platform*/</style>
+<header><b><svg viewBox="0 0 36 36" width="32" height="32"><rect width="36" height="36" rx="10" fill="#69e6c5"/><path d="M6 10h10v15M21 10v8q4 7 10 6M6 16h6M6 22h6" fill="none" stroke="#0a2633" stroke-width="3"/></svg>DamBreak Lab</b>
+<nav><button class="active" id="overview">综合监控</button><button data-open="analysis">专业分析</button><button data-open="data">数据接入</button><button data-open="reports">知识与报告</button><a href="index.html">洪水演进 ↗</a></nav>
+<button data-open="assistant" class="primary">监测助手</button></header>
+<main>
+<div class="head title"><h1>水工程安全监控</h1><span id="source"></span><span id="stationNote"></span><select id="station" aria-label="当前测点"></select><input type="date" aria-label="监测日期" id="calendar"></div>
+<div class="overview">
+<section class="scene">
+<canvas id="world" aria-label="三维山谷，拖动旋转，滚轮缩放"></canvas><canvas id="soft" hidden></canvas>
+<canvas id="cloudLayer" hidden></canvas><div id="pins"></div><div class="camera"><button id="near" class="active">坝区</button><button id="far">全景</button><button id="markers">隐藏测点</button><button data-open="splat">高斯泼溅</button></div>
+<div class="weather"><select id="climate" aria-label="场景天气"><option>晴天</option><option>山雾</option><option>多云</option><option>阵雨</option></select><button id="night">夜景</button></div>
+<div id="loading">正在构建三维山谷…</div>
+<div class="sceneBottom"><span id="engine">山谷模型</span><span>示意坐标</span><button id="study">模拟移坝 ▶</button></div>
+</section>
+<div class="panels">
+<button class="panel" data-open="hydro"><span>水文 <i>↗</i></span><b id="waterLevel"></b><canvas id="levelLine"></canvas><small id="waterText"></small></button>
+<button class="panel" id="focusTrend"><span>位移监测 <i>↓</i></span><b id="measured"></b><canvas id="dispLine"></canvas><small id="dispText"></small></button>
+<button class="panel" data-open="alerts"><span>预警复核 <i>↗</i></span><b id="alertTotal"></b><small id="alertText"></small><div id="alertAction"></div></button>
+<button class="panel" data-open="risk"><span>风险线索 <i>↗</i></span><b id="riskValue"></b><small id="riskText"></small><div>查看依据与复核建议 →</div></button>
+</div></div>
+<section class="card" id="trend"><div class="head"><h2>位移过程线</h2><small>单位 mm</small><div class="legend"><span>━ 观测值</span>　<b>┄ 回算值</b>　浅色区为留出期</div><button id="worst">定位最大误差</button><button id="gap">下一处缺测</button><button data-open="clean">数据清洗</button></div>
+<div id="metrics" class="metrics"></div>
+<canvas id="plot" aria-label="点击曲线查看当天记录"></canvas>
+<div class="row"><output id="day"></output><input type="range" id="seek" min="0" step="1" aria-label="监测日期滑块"><span id="detail"></span></div></section>
+</main>
+<dialog id="sheet"><div class="head"><h2 id="sheetTitle"></h2><button id="close" aria-label="关闭">×</button></div><div id="context"></div>
+<section id="hydro"><canvas id="hydroPlot"></canvas><p id="hydroNote"></p><button data-open="flood">二维洪水情景</button></section>
+<section id="alerts"><p>选中日期前的累计复核清单，含当日。标准为训练残差标准差的 3 倍，缺测单列。</p><div id="events"></div></section>
+<section id="risk"><div id="evidence"></div><p>这里只筛查数据质量和模型偏差。工程风险等级需要结合工程控制值、巡检和专业复判。</p><button data-open="alerts">回看复核清单</button></section>
+<section id="analysis"><div class="list"><button data-open="clean">位移数据清洗 <i>异常、插补、降噪 →</i></button><button data-open="solid">坝体力学 <i>截面合力与基底应力 →</i></button><button data-open="seep">坝基渗流 <i>二维稳态水头场 →</i></button><button data-open="slope">边坡稳定 <i>瑞典条分与强度折减 →</i></button><button data-open="basin">流域洪水情景 <i>降雨、汇流与出口过程 →</i></button><button data-open="flood">洪水演进 <i>二维水动力与断面过程 →</i></button></div><p>独立教学算例，几何、参数与监测记录分别设置。各项结果供方法比较。</p></section>
+<section id="clean">
+<div class="row"><label>最大线性插补间隔 <input id="maxGap" type="number" min="1" max="30" value="7"> 天</label><label>中值滤波 <select id="window"><option>3</option><option selected>5</option><option>7</option></select> 天</label></div>
+<p id="cleanNote"></p><canvas id="cleanPlot"></canvas><p class="legend"><span>━ 原始</span>　<b>┄ 插补和滤波后</b></p><p>仅双侧有值的短缺口可插补。中值滤波使用对称窗口，中心缺测时保留空值。原始值与残差标记保留在导出表，模型始终使用原始观测训练。</p><button id="exportClean" class="primary">导出处理明细 CSV</button></section>
+<section id="solid"></section><section id="seep"></section><section id="slope"></section>
+<section id="basin"><p>9.6 km² 理想化 V 形汇水区，80 × 48 格，间距 50 m。输入未来一小时的均匀面雨强，推演径流与出口过程。独立于监测站和移坝工况。</p>
+<form id="rainForm">
+<label>六个 10 分钟时段的雨强（mm/h）<input id="intensity" type="text" value="30, 60, 90, 45, 15, 0" style="width:100%"></label>
+<div class="row"><label>损失率 mm/h <input type="number" id="loss" value="6" min="0" max="100" step=".1" required></label>
+<label>曼宁 n <input type="number" id="rough" value="0.035" min=".015" max=".12" step=".001" required></label>
+<button class="primary" id="runBasin">运行推演</button></div></form>
+<p id="progress" role="status"></p>
+<div id="basinResult" hidden>
+<canvas id="outletGraph"></canvas><div class="row"><span>0 分</span><input type="range" id="rainTime" min="0" max="120" value="60" aria-label="流域时刻"><span>60 分</span></div>
+<canvas id="basinMap"></canvas><p id="outletInfo"></p>
+<button id="hydroExport">导出过程 CSV</button></div>
+<details><summary>计算条件</summary><p>二维浅水有限体积法，初始干床，纵坡 0.003、横坡 0.012。各时段雨强减恒定损失后取非负值，半隐式底摩阻，右侧透射出流，其他边界反射。灰绿至深蓝表示相对水深增加。地形和产流参数为教学假设，未接入实际地形、气象预报或率定资料。</p></details></section>
+<section id="flood"><p>虚构山谷瞬时移坝，初始水位 2.65 m，160 × 96 网格。显示 x = 26 m 处的断面流量估计，按单元水深与顺流速度积分。模型四周反射，约 3.95 s 开始受下游边界影响。</p>
+<canvas id="flowPlot"></canvas><p id="flowText"></p><div class="row"><input id="flowTime" type="range" value="60" min="0" max="120" aria-label="模型时刻"><button id="seeFlow">在主场景查看</button></div><p><a href="index.html">调整水位、地形和网格 ↗</a></p></section>
+<section id="splat"><p>在本机打开标准 32 字节记录的 .splat 文件。拖动旋转，滚轮缩放。预览自动居中。若文件已配准到场景坐标，可按原坐标叠加。场景沿 x 向下游，坝轴 x = 14，y 为横向，z 为放大后的显示高程。叠加层为透视检查用，未作地形遮挡。</p><input type="file" id="cloudFile" accept=".splat"><canvas id="cloud"></canvas><p id="cloudStatus"></p><button id="applyCloud" disabled>按原坐标叠加到坝区</button> <button id="hideCloud">移除叠加</button></section>
+<section id="assistant"><form id="chat"><div class="row"><input type="text" id="command" placeholder="查 D-02 的水位，或输入“隐藏测点”" autocomplete="off" aria-label="输入查询"><button id="mic" type="button">语音</button><button class="primary">执行</button></div></form>
+<p id="speech"></p><div class="row" id="prompts"></div><p id="reply" role="status"></p><p>本地指令可查询测点、水位、位移、待复核日期，或控制场景。语音需浏览器授权，部分浏览器会将语音发送到其识别服务。</p></section>
+<section id="reports">
+<div class="row"><label>同步本地知识文件 <input id="knowledge" type="file" accept=".txt,.md"></label></div><p id="knowledgeState">支持 TXT 或 Markdown，重新导入可更新本页副本。</p>
+<div class="row"><input id="keyword" type="text" aria-label="知识关键词" placeholder="输入关键词检索文件"><button id="search">检索</button></div><p id="excerpt"></p>
+<label>报告模板<textarea id="format" rows="6"># {{测点}} 监测简报
+{{当日}}
+{{质量}}
+{{验证}}
+{{建议}}
+{{资料}}</textarea></label>
+<p>可调整正文及占位符。日期、来源和观测状态随报告自动附上。</p>
+<div class="row"><button id="preview">更新预览</button><button id="report" class="primary">导出 Markdown</button><button id="localAI">本机模型辅助复核</button></div>
+<p id="modelState"></p><pre id="draft"></pre></section>
+<section id="data"><p>导入单个测点的逐日数据。文件在当前浏览器内处理，刷新后清除。可先下载示例查看格式。</p>
+<div class="row"><button id="template">下载当前测点 CSV</button><input type="file" accept=".csv,text/csv" id="file"></div>
+<p id="message" role="status"></p><p><code>date,level_m,temp_c,disp_mm</code></p><p>连续 16 至 3660 天，日期 YYYY-MM-DD，水位 m、气温 °C、位移 mm，位移缺测留空。按日期前 70% 拟合水位、气温和时间的线性回归，后 30% 验证。使用当日环境量回算。</p></section>
+</dialog><script>
