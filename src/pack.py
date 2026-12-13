@@ -5,3 +5,5 @@ js='const source='+json.dumps(read('hydro.js'))+',original="'+base64.b64encode(P
 js+='\n'.join(read(x+'.js') for x in ['hydro','shapes','land','water','ui'])
 
 Path('../docs/index.html').write_text(read('app.html')+js+'</script></html>')
+
+Path('../docs/monitor.html').write_text(read('monitor.html') + read('monitor.js') + '</script></html>')
