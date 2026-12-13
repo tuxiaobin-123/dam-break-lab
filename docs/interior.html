@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>李家峡 · 三维结构监测 | DamBreak Lab</title>
+<title>李家峡 · 三维巡检与变形 | DamBreak Lab</title>
 <style>*{box-sizing:border-box}
 :root{--bg:#090f18;--card:#101b29;--line:#263646;--mut:#94a9bb;--a:#5aeacb;color-scheme:dark}
 body{margin:0;background:var(--bg);font:14px/1.45 system-ui,'Microsoft YaHei',sans-serif;color:#edf5fa;font-variant-numeric:tabular-nums}
@@ -62,6 +62,24 @@ dialog p{color:#bed0df;line-height:1.75}table{width:100%;border-collapse:collaps
 #rail button[aria-pressed=true]{background:#1d3f45;color:var(--a)}
 @media(min-width:971px) and (max-width:1080px){#modes button{padding:6px 8px}}
 @media(max-width:680px){#rail{top:53%}}
+#model[data-view=field] #hint,#model[data-view=hall] #hint{display:none}
+#tourTools,#steps,#scaleBar,#stationNote{position:absolute;z-index:2}
+#tourTools{left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:5px;white-space:nowrap;padding:5px;background:#091320da;border-radius:10px}
+#stationNote{left:18px;top:84px;max-width:48%;font-size:12px;line-height:1.8;background:#071623e8;border:1px solid #416471;border-radius:8px;padding:8px 13px;white-space:pre-line;pointer-events:none}
+#stationNote:empty{display:none}#steps{left:18px;bottom:18px;display:grid;grid-template-columns:repeat(3,35px);gap:3px}
+#steps button{justify-content:center;height:34px;background:#132330e6;touch-action:none;user-select:none}
+#steps button:first-child{grid-column:2}#steps button:nth-child(2){grid-column:1}
+#scaleBar{bottom:16px;display:flex;align-items:center;gap:8px;left:50%;transform:translateX(-50%);font:12px ui-monospace,monospace;white-space:nowrap}
+#scaleBar b{height:7px;width:clamp(115px,16vw,246px);background:linear-gradient(90deg,#2475e1,#63cbf3,#cfdfdf,#feba65,#fe563a);border-radius:3px}
+#scaleBar small{font:12px system-ui;color:#a8bece}
+#fieldTools{display:grid;gap:8px;font-size:13px}#fieldTools small{color:#a7bdd0;line-height:1.55}
+#fieldTools .row{gap:6px}#fieldTools button,#fieldTools input,#quantity{padding:5px 6px;font-size:12px}
+#fieldTools button{flex:1;justify-content:center}#refDay{width:130px}#fieldRead{font-size:13px;white-space:pre-line;color:#ffce8c;line-height:1.6}
+#rate{min-width:37px}#model[data-view=field] .title small{color:#ffce8c}
+#model[data-view=field]+.inspect{gap:9px}
+@media(max-width:1240px){#modes button{padding:5px 8px}}
+@media(max-width:760px){#modes button{padding:5px 6px}#scaleBar small{display:none}#steps{bottom:68px;left:9px}#stationNote{top:105px;left:9px;max-width:80%;font-size:11px;padding:4px 9px}#tourTools button{font-size:12px;padding:6px 9px}#tourTools{bottom:8px}}
+@media(min-width:761px) and (max-width:1140px){#steps{bottom:77px}}
 </style>
 <header>
 <a href="monitor.html"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M2 11L16 4L30 11L16 18Z M2 17L16 24L30 17 M2 23L16 30L30 23"/></svg>DamBreak Lab</a>
@@ -73,10 +91,16 @@ dialog p{color:#bed0df;line-height:1.75}table{width:100%;border-collapse:collaps
 <section id="model">
 <div id="view"><canvas id="gpu"></canvas><canvas id="dam" aria-label="交互模型，可拖动旋转、滚轮缩放、点击测点"></canvas><div id="tip"></div></div>
 <div class="title"><h1>李家峡双曲拱坝</h1><small id="render">三维结构示意 · 非实时</small></div>
-<div id="modes"><button data-mode="shell">外观</button><button data-mode="open">剖开</button><button data-mode="block">坝段</button><button data-mode="hall">廊道</button><button data-mode="slice">剖面图</button></div>
+<div id="modes"><button data-mode="shell">外观</button><button data-mode="open">剖开</button><button data-mode="block">坝段</button><button data-mode="hall">廊道</button><button data-mode="field">变形</button><button data-mode="slice">剖面图</button></div>
 <div id="rail"><button id="reset" title="恢复视角" aria-label="恢复视角"><i data-i="home"></i></button><button id="orbit" aria-label="自动环视" aria-pressed="false" title="自动环视"><i data-i="orbit"></i></button><button id="more" title="放大" aria-label="放大"><i data-i="plus"></i></button><button id="less" title="缩小" aria-label="缩小"><i data-i="minus"></i></button><button id="levels" title="高程参考线" aria-label="高程参考线"><i data-i="level"></i></button><button id="expand" title="展开模型" aria-label="展开模型"><i data-i="expand"></i></button></div>
 <div class="legend"><button data-kind="PL"><b></b>正垂线</button><button data-kind="IP"><b></b>倒垂线</button><button data-kind="P"><b></b>扬压力示意</button></div>
 <div id="cutbox"><label for="cut">剖开范围</label><input type="range" id="cut" min="0" max="100" value="80"><output id="extent"></output></div>
+<div id="tour" hidden>
+<div id="tourTools"><button id="walk">步行巡检</button><button id="parts">拆解仪器</button><button id="nextStop">下一站 →</button></div>
+<div id="steps" hidden><button data-step="w">↑</button><button data-step="a">←</button><button data-step="s">↓</button><button data-step="d">→</button></div>
+<div id="stationNote"></div>
+</div>
+<div id="scaleBar" hidden><span id="low"></span><b></b><span id="high"></span><small id="scaleInfo">全段色标 · 虚线为参考轮廓</small></div>
 <div id="hint"></div>
 </section>
 <section class="inspect">
@@ -86,6 +110,13 @@ dialog p{color:#bed0df;line-height:1.75}table{width:100%;border-collapse:collaps
 <div class="row"><div id="reading"></div><span class="space"></span><canvas id="spark" title="截至所选日期，最近 90 天原值趋势"></canvas></div>
 <div id="stamp"></div></div>
 <div id="context"></div>
+<div id="fieldTools" hidden>
+<div class="row"><select id="palette" aria-label="色标范围"><option value="fixed">全段色标</option><option value="today">当日色标</option></select><span class="space"></span><select id="quantity" aria-label="显示量"></select></div>
+<div class="row" id="refRow"><label for="refDay">基准日</label><input type="date" id="refDay"><button id="makeRef">设为当日</button></div>
+<div class="row"><label for="gain">显示增益</label><input type="range" id="gain" min="0" max="300" step="10" value="100"><output id="rate">100%</output></div>
+<div id="fieldRead"></div><small id="boundary"></small>
+<div class="row"><button id="peak">定位最大差值</button><button id="saveField">导出对照</button></div>
+</div>
 <div class="actions"><button id="quality"><i data-i="review"></i>数据复核</button><button id="compare">验证结果</button></div>
 </section></div>
 <section class="time">
@@ -96,6 +127,9 @@ dialog p{color:#bed0df;line-height:1.75}table{width:100%;border-collapse:collaps
 </main>
 <dialog id="sheet"><div class="row"><h2 id="heading"></h2><span class="space"></span><button id="close" aria-label="关闭">×</button></div>
 <section id="documentation">
+<p><b>建筑与巡检</b>　分缝、交通支洞、排水设施、廊道及设备均为教学建模。巡检可用 WASD 或方向键移动、拖动看向不同位置。仪器拆解仅说明部件关系。</p>
+<p><b>变形示意</b>　Y 位移差取当日减基准日，残差取观测减模型回算。验证段采用同日环境量，不能解读为提前预报。各通道按日对齐，采集时刻可能不同。无单位、正方向和安装坐标依据，图中统一假设正值沿模型 Z 轴，箭头仅表示标量的正负与相对大小。</p>
+<p>虚线为未变形轮廓。表面按示意位置的弧长与高程做反距离平方插值，显示增益仅改变几何偏移。全段色标按全部通道与有效日期计算最大绝对差。当日色标只取当日最大值，颜色和几何增益随日调整，不宜跨日比较。没有对应记录时不补值。曲面没有经过力学校核，不能用来判读安全等级。</p>
 <p>坝体按双曲拱坝绘制，参考坝高 155 m、坝顶宽 8 m、坝底宽 45 m。拱圈形状、坝段接缝、廊道、岩层及仪器位置为示意。厚度和内部空间为便于观察有所放大。</p>
 <p>参考 2005 年公开论文的历史记录，扬压力监测涉及 2 035、2 059、2 087、2 114、2 150 m 五层，共 43 孔。图中每层仅以一个紫点说明观测类型，未载入孔位图或扬压力实测值。图中标尺用于说明相对高度，无法据此确定各垂线测点的埋设高程。正、倒垂线按所属分组和编号示意排列。圆弧近似坝体，测点透显。廊道采用最近参考层的教学场景，设备已放大，不代表实际埋设位置。</p>
 <p id="provenance"></p>
@@ -306,6 +340,14 @@ function createDam(){
  for(let l=minU,i=0;l<maxU-.01;l+=step,i++){
    const r=Math.min(l+step,maxU),u=(l+r)/2;
    const open=seg||close||Math.abs(u)<cut;
+   const portal=close&&Math.abs(u-mid+20)<5;
+   if(!close&&i%4===0){
+     // Separated contraction joints, recessed seal and cap.
+     const edge=open?(y=>Math.min(outer(y)-1.65,front(y)-.87)):y=>front(y)-.15;
+     for(let z=0;z<155;z+=5)if(!open||!levels.some(h=>h-3<z+5&&h+7>z))
+       piece(l-.11,l+.14,z,z+5,y=>edge(y)-.42,edge,0x1e3546,2);
+     piece(l-.12,l+.13,155.76,155.82,-4.18,4.18,ink,2)
+   }
    const shaft=sections.some(s=>Math.abs(U(s)-u)<4.1);
    const col=[0xbcc4c4,0xb1bec0,0xb8c0bc,0xc4c9c6][Math.floor(i/4)%4];
    const a=l+(i%4===0?.078:0);
@@ -381,9 +423,11 @@ function createDam(){
     piece(l,r,y-1.2,y-.3,end-.5,end+.35,0xc9d4d4,1);
     piece(l,r,y+.01,y+.04,end-2,end-1.8,ochre);
     piece(l,r,y+.02,y+.04,-1.6,-1.49,white);
+    if(!portal){
     for(const h of [1.05,1.8])piece(l,r,y+h,y+h+.12,end-.3,end-.14,ochre,2);
     piece(l,l+.125,y,y+1.9,end-.28,end-.12,ochre,2);
-    if(i%(close?6:3)===0&&!shaft){
+    }
+    if(i%(close?6:3)===0&&!shaft&&!portal){
       piece(l,l+1.3,y,y+9.55,end-1.7,end-.18,0xb2c2c5,1);
       piece(l,l+1.3,y+7.8,y+9.5,-3,end-.3,0x708291,1);
       piece(l,l+.83,y,y+9.5,-2.8,-2.1,0xadb4b4,1)
@@ -395,6 +439,15 @@ function createDam(){
       piece(l+.24,l+.5,y+.2,y+7.7,-2.76,-2.31,steel,2);
     }
     if(close){
+      // Slotted drain, removable grilles and cable supports.
+      piece(l,r,y+.04,y+.055,5.1,5.87,0x12222c,2);
+      for(let q=0;q<8;q++)piece(l+q*.25,l+q*.25+.074,y+.056,y+.086,5.1,5.87,steel,2);
+      for(const d of [5.05,5.86])piece(l,r,y+.04,y+.106,d,d+.08,white,2);
+      if(i%4===0){
+       piece(l,l+.1,y+8.4,y+8.57,.48,3.4,steel,2);
+       piece(l,l+.1,y+8.48,y+9.55,3.28,3.42,steel,2)
+      }
+      if(!portal){
       piece(l,r,y,y+9.6,8.5,9.2,0x687984,1);
       piece(l,r,y+.15,y+.78,8.35,8.49,ink,2);
       piece(l,r,y+4,y+4.45,8.42,8.51,0x126977,1);
@@ -404,6 +457,7 @@ function createDam(){
         piece(l,l+.24,y,y+9.5,7.9,8.52,steel,2);
         piece(l+.25,l+.55,y+2.4,y+7.5,8.05,8.44,ink,2);
         piece(l+.28,l+.52,y+2.5,y+7.4,8.02,8.06,0xffe5bd,3);
+      }
       }
       if(i===0||Math.abs(r-maxU)<.01){
         piece(l,l+.2,y,y+9.8,-3,9,0x556979,1);
@@ -448,10 +502,47 @@ function createDam(){
    }
  }
  if(close){
+   // Horseshoe-shaped access adit. The door opens into a walkable curved vault.
+   const foot=base-3,entry=mid-20;
+   function sectionArc(d,r,a){return xyz(entry+r*Math.cos(a),foot+4.1+r*Math.sin(a),d)}
+   for(let j=0;j<6;j++){
+      const start=7+j*4,last=start+4;
+      piece(entry-5,entry+5,foot-.48,foot-.01,start,last,0x647783,1);
+      for(const side of [-1,1]){
+        const edge=entry+side*4.96;
+        piece(edge-.13,edge+.13,foot,foot+4.12,start,last,0x8598a6,1);
+        piece(edge-.32,edge+.32,foot,foot+4.12,start,start+.35,steel,2);
+        for(const h of [.6,1,1.4])piece(edge-.42,edge+.42,foot+h,foot+h+.14,start,last,h===1?ochre:steel,2);
+        const x=entry+side*3.3;
+        piece(x-.1,x+.1,foot+.035,foot+.06,start,last-.48,ochre,3);
+        piece(edge-.54,edge+.54,foot+2.2,foot+3.6,start+.1,start+.26,lightColor,3)
+      }
+      for(let k=0;k<20;k++){
+        const a=k*Math.PI/20,b=(k+1)*Math.PI/20;
+        const arch=(r,d,q)=>sectionArc(d,r,q);
+        quad(arch(5,start,a),arch(5,start,b),arch(5,last,b),arch(5,last,a),0x7d9199,1);
+        quad(arch(4.72,start,a),arch(4.72,start,b),arch(4.72,start+.35,b),arch(4.72,start+.35,a),steel,2);
+        quad(arch(4.72,start,a),arch(4.72,start,b),arch(5,start,b),arch(5,start,a),0xa6b5be,2);
+        if(j===0)quad(arch(4.99,start,a),arch(4.99,start,b),xyz(entry+5*Math.cos(b),foot+9.56,start),xyz(entry+5*Math.cos(a),foot+9.56,start),0x74909d,1);
+      }
+      piece(entry-.6,entry+.6,foot+8.13,foot+8.32,start+.5,start+2.6,lightColor,3);
+   }
+   piece(entry-5,entry+5,foot,foot+9.2,30.8,31,ink,1);
+   for(let j=-1;j<=1;j++){
+     const x=entry+2.5*j;
+     piece(x-1.15,x+1.15,foot,foot+5.7,29.9,30.8,steel,2);
+     piece(x-1,x+1,foot+.15,foot+5.53,29.84,29.91,0x9fb2b6,2);
+     piece(x-.84,x+.84,foot+3.2,foot+4.94,29.79,29.85,ink,2);
+     for(let k=0;k<4;k++)piece(x-.64+k*.36,x-.49+k*.36,foot+3.65,foot+3.84,29.73,29.81,k===0?0x64f5c8:ochre,3);
+     for(let k=0;k<7;k++)piece(x-.8,x+.74,foot+.42+k*.16,foot+.51+k*.16,29.79,29.85,ink,2)
+   }
    // Enlarged instructional sensor assembly, independent of unknown survey coordinates.
    const x=mid,y=base-3,d=3.46,inv=chosen.type==='IP',pore=chosen.type==='P';
    const color=inv?0xffbb45:pore?0xc0a6ff:0x51ebd0;
-   const cylinder=(a,b,r,k,m=2)=>tube(x,d,y+a,y+b,r,k,m,40);
+   const cylinder=(a,b,r,k,m=2)=>{
+     const shift=!exploded?0:a>=6?.72:a>=.4&&a<3&&b<4?-.20:0;
+     tube(x,d,y+a+shift,y+b+shift,r,k,m,40)
+   };
    cylinder(0,.25,1.42,steel);cylinder(.25,.38,1.2,ink);
    for(let i=0;i<8;i++)tube(x+1.29*Math.sin(.7854*i),d+1.29*Math.cos(.7854*i),y+.22,y+.37,.086,white,2,6);
    if(!pore){
@@ -467,20 +558,21 @@ function createDam(){
      cylinder(.25,3.6,.54,steel);cylinder(3,3.24,.65,ochre)
    }
    for(const side of [-1,1]){
-     const l=x+side*1.5;
+     const l=x+side*(exploded?3.3:1.5);
      piece(l-.14,l+.14,y,y+5.2,d-.15,d+.15,steel,2);
      piece(l-.42,l+.42,y+3.88,y+4.88,d-.5,d+.5,0x253843,2);
      piece(l-.47,l+.47,y+4.52,y+4.62,d-.53,d+.53,color,3);
      piece(l-.4,l+.4,y+3.5,y+3.92,d-.5,d+.5,white,2)
    }
    for(const side of [-1,1]){
-     const l=x+side*1.5;
+     const l=x+side*(exploded?3.3:1.5);
      piece(l-.31,l+.31,y,y+.17,d-.42,d+.42,0xb6bec0,2);
      piece(l-.57,l+.57,y+3.63,y+3.83,d-.54,d+.55,ink,2);
      piece(l-.37,l+.37,y+4.88,y+5.02,d-.38,d+.38,0x526e75,2);
      for(const t of [-1,1])tube(l+t*.32,d-.48,y+4.78,y+4.97,.054,white,2,8);
      for(let j=0;j<15;j++)piece(l-.155,l+.155,y+1.2+j*.127,y+1.225+j*.127,d-.18,d-.15,j%5===0?ochre:ink,2);
    }
+   const cabinetStart=vertices.length;
    for(let j=0;j<4;j++)tube(x+1.14+j*.24,d-2.07,y+.12,y+2.22,.067,j===0?ochre:ink,2,8);
    piece(x-1.88,x+1.88,y+3.44,y+3.64,d+.32,d+.69,steel,2);
    piece(x+1.34,x+1.68,y+2.87,y+3.08,d-1.97,d,steel,2);
@@ -490,6 +582,12 @@ function createDam(){
    for(let j=0;j<8;j++)piece(x+1.11,x+2.04,y+2.57+j*.075,y+2.6+j*.075,d-2.59,d-2.56,ink);
    for(let j=0;j<3;j++)piece(x+2.34,x+2.39,y+2.25,y+2.38,d-2.31+j*.24,d-2.19+j*.24,[ochre,white,color][j],3);
 
+   if(exploded){
+     const delta=sub(xyz(x+3.4,y,d-4.2),xyz(x+1.6,y,d-2.05));
+     for(let j=cabinetStart;j<vertices.length;j+=10){
+        vertices[j]+=delta[0];vertices[j+1]+=.48;vertices[j+2]+=delta[2]
+     }
+   }
  }
  return {data:new Float32Array(vertices),base};
 }
@@ -499,9 +597,9 @@ function setup3D(canvas){
  const vertex=`#version 300 es
  layout(location=0)in vec3 pos;layout(location=1)in vec3 normal;layout(location=2)in vec4 tint;
  uniform vec3 eye,axisX,axisY,axisZ; uniform vec2 lens;uniform bool sun;
- out vec3 P,N;flat out vec4 C;out vec3 uv;
+ out vec3 P,N;flat out vec4 C;out vec4 fieldTint;out vec3 uv;
  void main(){
- P=pos;N=normal;C=tint;
+ P=pos;N=normal;C=tint;fieldTint=tint;
  vec3 V=pos-eye;
  float z=dot(V,axisZ);
  vec3 S=normalize(vec3(-0.45,0.88,0.45)),R=normalize(cross(vec3(0,1,0),S)),T=cross(S,R);
@@ -512,7 +610,7 @@ function setup3D(canvas){
  }`;
  const frag=`#version 300 es
  precision highp float;
- in vec3 P,N,uv;flat in vec4 C;
+ in vec3 P,N,uv;flat in vec4 C;in vec4 fieldTint;
  uniform bool inside;uniform vec3 eye; uniform sampler2D noiseMap;uniform highp sampler2DShadow shadowMap;
  out vec4 pixel;
  float grain(vec2 k){return texture(noiseMap,k/256.).r-.5;}
@@ -556,12 +654,23 @@ function setup3D(canvas){
  vec3 rgb=C.rgb*(lighting*(1.+g-seam))+spec*occ;
  rgb+=.075*pow(1.-max(0.,dot(v,n)),4.)*vec3(.6,.82,1.);
  if(inside){
+   if(depth>8.6){
+     float lamp=abs(mod(depth-7.,4.)-1.5);
+     rgb=C.rgb*(vec3(.44,.57,.71)+vec3(.53,.42,.24)/(1.+lamp*lamp))*(1.+.52*g);
+   }
    rgb*=.87;
 
    rgb*=.83+.17*smoothstep(.1,1.25,abs(depth+2.8));
    if(m==2.)rgb+=.12*pow(abs(n.x),4.);
  }
  if(m==3.)rgb=C.rgb*1.18;
+ if(m>8.4){
+   float band=(fieldTint.a-9.)*12.5;
+   float contour=(1.-smoothstep(.006,.017+fwidth(band)*.5,abs(fract(band+.5)-.5)))*smoothstep(0.003,0.012,fwidth(band));
+   float grid=max(line(u/16.),line(P.y/12.));
+   float shade=.71+.21*abs(n.z)+.14*max(0.,dot(n,normalize(vec3(-.6,.55,.7))));
+   rgb=fieldTint.rgb*shade*(1.-.14*grid-.19*contour);
+ }
  pixel=vec4(rgb,1.);
  }`;
  function program(fs){
@@ -593,9 +702,10 @@ function setup3D(canvas){
   if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)}
   if(mesh){
    gl.bufferData(gl.ARRAY_BUFFER,mesh.data,gl.STATIC_DRAW);count=mesh.data.length/10;
+   if(mode!=='field'){
    gl.useProgram(shadow);gl.uniform1i(gl.getUniformLocation(shadow,'sun'),1);
    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,2048,2048);
-   gl.clear(gl.DEPTH_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,count);
+   gl.clear(gl.DEPTH_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,count);}
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);
   gl.useProgram(main);
@@ -609,6 +719,254 @@ function setup3D(canvas){
  return {render,gl};
 }
 
+// Only date-aligned scalar differences are archived. Spatial coordinates are illustrative.
+const methods=['HST','SVR','GPR','ELM'];
+const residualMode=()=>by('quantity').value!=='delta';
+const fitLimits=()=>archive.fit?[archive.dates.indexOf(archive.fit.start),archive.dates.indexOf(archive.fit.end)]:[1,archive.dates.length-1];
+let reference=0,limit=0,rangeMax=0,extrema={},fieldVersion=0;
+function initField(){
+ reference=0;fieldVersion++;
+ const options=[new Option('相对基准日','delta')];
+ if(archive.fit)for(const name of methods)options.push(new Option(name+' 残差',name));
+ else options.push(new Option('前日持平残差','lag'));
+ by('quantity').replaceChildren(...options);
+ const b=by('refDay');b.min=archive.dates[0];b.max=archive.dates.at(-1);b.value=b.min;
+ fieldRange()
+}
+function fit(i,id){
+ const key=by('quantity').value;
+ if(key==='delta')return +readAt(id,reference);
+ if(key==='lag')return i?+readAt(id,i-1):null;
+ const k=i-archive.dates.indexOf(archive.fit.start);
+ return archive.fit.models[key][id][k]??null;
+}
+function diff(i,id){
+ const b=fit(i,id);return b===null?null:+readAt(id,i)-b
+}
+function fieldRange(){
+ limit=0;extrema={};
+ const [a,b]=residualMode()?fitLimits():[0,archive.dates.length-1];
+ for(const id of archive.names){
+   let peak=-1;
+   for(let i=a;i<=b;i++){
+     const v=Math.abs(diff(i,id));
+     if(v>peak){peak=v;extrema[id]=i}
+   }
+   limit=Math.max(limit,peak)
+ }
+ rangeMax=limit;
+ fieldVersion++;
+}
+function refreshScale(){
+ limit=rangeMax;
+ if(by('palette').value==='today')limit=Math.max(0,...archive.names.map(id=>Math.abs(diff(day,id)??0)));
+ by('low').textContent=(-limit).toFixed(2);by('high').textContent='+'+limit.toFixed(2)
+}
+by('palette').onchange=()=>{fieldVersion++;updateField();redraw()};
+function updateField(){
+ refreshScale();
+ by('scaleInfo').textContent=(by('palette').value==='today'?'当日色标':'全段色标')+' · 虚线为参考轮廓';
+ const id=chosen.id,valid=chosen.type!=='P',res=residualMode(),model=by('quantity').value;
+ const v=valid?diff(day,id):null;
+ by('rate').textContent=by('gain').value+'%';by('refRow').hidden=res;
+ by('fieldRead').textContent=!valid?'示意孔没有配套读数，请选垂线测点。':v===null?'所选日无对应回算，显示未变形轮廓。':
+ (res?(model==='lag'?'前日持平':model+' 回算'):'基准值')+'  '+fit(day,id).toFixed(4)+'　'+(res?'残差':'差值')+'  '+(v>0?'+':'')+v.toFixed(4);
+ by('boundary').textContent=(res?(model==='lag'?'用前一日原值作基线。':'仅验证期 · 同日回算，非提前预报。'):'当日减基准日。')+'Y 正向与单位未核定。箭头沿假设方向，曲面为空间插值。';
+ by('peak').disabled=by('saveField').disabled=!valid;
+ by('peak').textContent=res?'最大绝对残差':'最大绝对差值';
+}
+function updateAnalysis(){
+ stop();fieldRange();interval=null;
+ let index=day;if(residualMode())index=clampValue(index,...fitLimits());
+ showDay(index)
+}
+by('quantity').onchange=updateAnalysis;
+by('gain').oninput=()=>{updateField();redraw()};
+by('refDay').onchange=()=>{const i=archive.dates.indexOf(by('refDay').value);if(i>=0)reference=i;by('refDay').value=archive.dates[reference];updateAnalysis()};
+by('makeRef').onclick=()=>{reference=day;by('refDay').value=archive.dates[day];updateAnalysis()};
+by('peak').onclick=()=>{stop();showDay(extrema[chosen.id])};
+by('saveField').onclick=()=>{
+ const id=chosen.id,rows=['date,point,point_time,observed,comparison,observed_minus_comparison,method,source'];
+ for(let i=0;i<archive.dates.length;i++){
+  const value=diff(i,id);if(value===null)continue;
+  rows.push([archive.dates[i],id,readAt(chosen.section.time,i),readAt(id,i),fit(i,id),value,residualMode()?by('quantity').value:'ref_'+archive.dates[reference],archive.demo?'synthetic':'local'].join(','))
+ }
+ download(id+'-comparison.csv','\uFEFF'+rows.join('\n'),'text/csv')
+};
+function plotFit(){
+ const [a,b]=fitLimits(),id=chosen.id;
+ const {ctx:c,w,h}=surface(by('series'));
+ const count=Math.min(b-a+1,+by('period').value||b-a+1);
+ const start=interval&&interval.start>=a&&interval.end<=b&&interval.end-interval.start+1===count&&interval.start<=day&&day<=interval.end?interval.start:clampValue(day-Math.floor(count/2),a,b-count+1),end=start+count-1;
+ const left=62,right=w-14,x=i=>left+(right-left)*(i-start)/(end-start||1);
+ interval={start,end,left,right};
+ by('begin').textContent=archive.dates[start];by('end').textContent=archive.dates[end];
+ const slider=by('seek');slider.min=start;slider.max=end;slider.value=clampValue(day,start,end);
+ const days=Array.from({length:count},(_,i)=>i+start),o=days.map(i=>+readAt(id,i)),f=days.map(i=>fit(i,id)),err=days.map(i=>diff(i,id));
+ const lo=Math.min(...o,...f),hi=Math.max(...o,...f);
+ const y=v=>h*.52-(v-lo)/(hi-lo||1)*(h*.52-11);
+ const cap=Math.max(...err.map(Math.abs))||1;
+ for(let i=0;i<9;i++)path(c,[[left+(right-left)*i/8,5],[left+(right-left)*i/8,h-3]],null,'#273b4e');
+ label(c,'原值',12,15,'#68efd4',12);label(c,'对照',12,37,'#ffbd68',12);label(c,'残差',12,h*.79,'#bbcad9',12);
+ for(const [v,color] of [[o,'#68efd4'],[f,'#ffbd68']])path(c,days.map((d,j)=>[x(d),y(v[j])]),null,color,1.4);
+ const y0=h*.79;path(c,[[left,y0],[right,y0]],null,'#678599');
+ for(const [j,i] of days.entries())path(c,[[x(i),y0],[x(i),y0-err[j]/cap*h*.185]],null,err[j]>=0?'#ff9f62':'#52acff',clampValue((right-left)/count*.72,1,7));
+ if(day>=start&&day<=end)path(c,[[x(day),0],[x(day),h]],null,'white',1);
+ else label(c,'当前日期在对照段外',left+5,h*.61,'#ffcd8d',12)
+}
+function fieldColor(v){
+ const palette=[[36,117,225],[99,203,243],[207,223,223],[254,186,101],[254,86,58]];
+ const f=2+2*clampValue(v/(limit||1),-1,1),i=Math.min(3,Math.floor(f));
+ return palette[i].map((x,k)=>(x+(palette[i+1][k]-x)*(f-i))/255)
+}
+function fieldSamples(){
+ return devices.filter(d=>d.type!=='P').map(d=>({d,u:U(d.section),y:d.z,value:diff(day,d.id)})).filter(m=>m.value!==null)
+}
+function fieldPoint(u,y,v=0){
+ const p=xyz(u,y,front(y));p[2]+=v/(limit||1)*.42*(+by('gain').value);return p
+}
+function fieldMesh(){
+ const samples=fieldSamples(),vertices=[];
+ const xs=[...new Set([...Array.from({length:69},(_,i)=>i*6-204),...sections.map(U)])].sort((a,b)=>a-b);
+ const ys=[...new Set([...Array.from({length:43},(_,i)=>i*4-12),155,...samples.map(m=>m.y)])].sort((a,b)=>a-b);
+ const grid=xs.map(u=>ys.map(y=>{
+   let sum=0,weight=0;
+   for(const m of samples){
+     const dist=(m.u-u)**2+(m.y-y)**2;
+     if(dist<1e-9){sum=m.value;weight=1;break}
+     sum+=m.value/dist;weight+=1/dist
+   }
+   const v=sum/(weight||1);
+   return {p:fieldPoint(u,y,v),value:v/(limit||1),col:samples.length?fieldColor(v):[.26,.35,.45]}
+ }));
+ function face(a,b,c,side=false){
+   const n=unit(cross(sub(b.p,a.p),sub(c.p,a.p)));
+   for(const q of [a,b,c])vertices.push(...q.p,...n,...(side?[.31,.43,.56]:q.col),side?1:9+q.value*.4)
+ }
+ function edge(a,b){
+   const rear=q=>({p:plus(q.p,[0,0,-girth(q.p[1])])});
+   face(a,b,rear(b),true);face(a,rear(b),rear(a),true)
+ }
+ for(let i=1;i<xs.length;i++)for(let j=1;j<ys.length;j++){
+   const a=grid[i-1][j-1],b=grid[i][j-1],c=grid[i][j],d=grid[i-1][j];
+   face(a,b,c);face(c,d,a);
+   if(i===1)edge(a,d);if(i===xs.length-1)edge(b,c);
+   if(j===1)edge(a,b);if(j===ys.length-1)edge(d,c)
+ }
+ return {data:new Float32Array(vertices),base:0}
+}
+function fieldOverlay(c,w,h,project){
+ const points=fieldSamples();let selectedLabel;
+ c.setLineDash([3,5]);
+ for(const y of [-12,0,40,88,135,155])path(c,Array.from({length:69},(_,i)=>project(fieldPoint(i*6-204,y))),null,'#10233887',1);
+ for(const s of sections)path(c,Array.from({length:42},(_,i)=>project(fieldPoint(U(s),i*4-9))),null,'#10233880');
+ c.setLineDash([]);
+ if(!points.length){boxLabel(c,'当日无对照值',w/2,h-70,'#ffb466');return}
+ for(const {d,u,y,value} of points){
+   const [ax,ay]=project(fieldPoint(u,y)),[x,y1,z]=project(fieldPoint(u,y,value));
+   if(z<0)continue;
+   const active=chosen===d;
+   const len=Math.hypot(x-ax,y1-ay);
+   if(len>3){
+     const dx=(x-ax)/len,dy=(y1-ay)/len;
+     path(c,[[ax,ay],[x,y1]],null,'#102033',active?3:1.5);
+     path(c,[[x-7*dx-3*dy,y1-7*dy+3*dx],[x,y1],[x-7*dx+3*dy,y1-7*dy-3*dx]],null,'#081929',1.6)
+   }
+   c.fillStyle=active?'#06101f':'#eaf5ff';c.strokeStyle=active?'white':'#0f273d';c.lineWidth=1.6;
+   c.beginPath();c.arc(x,y1,active?6:3.1,0,Math.PI*2);c.fill();c.stroke();
+   markers.push({device:d,x,y:y1});
+   if(active){
+     const labelX=clampValue(x+37,77,w-99),labelY=clampValue(y1-33,79,h-68);
+     selectedLabel=[d.id+'   '+(value>0?'+':'')+value.toFixed(3),labelX,labelY,'#eef6ff']
+   }
+ }
+ if(selectedLabel)boxLabel(c,...selectedLabel);
+}
+
+// Positions are local teaching coordinates. They do not encode an as-built route.
+let walking=false,exploded=false,stepFrame=0,previousTime=0,station=0;
+const held=new Set();
+const stops=[
+ [12,.3,.25,'测读装置','靠近仪器后可切换拆解视图'],
+ [-10,3.3,.58,'排水沟与集水口','沿地面格栅观察排水走向'],
+ [-20,3.8,Math.PI/2,'交通支洞','直行进入拱形支洞'],
+ [-20,19,Math.PI/2,'支洞设备间','查看两侧管路和端部设备柜']
+];
+let walkU=12,walkD=.3,heading=.25;
+function stopMove(){
+ held.clear();cancelAnimationFrame(stepFrame);stepFrame=0;previousTime=0
+}
+function leaveTour(){
+ stopMove();walking=false;exploded=false;station=0;
+}
+function moveTo(j){
+ stopMove();station=j;[walkU,walkD,heading]=stops[j];orbit=0;tilt=station===1?-.39:0;scale=1;
+ showTour();redraw()
+}
+function showTour(){
+ by('tour').hidden=mode!=='hall';
+ by('walk').textContent=walking?'退出步行':'步行巡检';
+ by('walk').classList.toggle('on',walking);
+ by('parts').textContent=exploded?'重新装配':'拆解仪器';
+ by('parts').classList.toggle('on',exploded);
+ by('nextStop').hidden=by('steps').hidden=!walking;
+ by('stationNote').textContent=walking?(station+1)+' / 4　'+stops[station][3]+' · 示意路线\n'+stops[station][4]+'\nWASD 移动 · 拖动转头':exploded?'部件分开展示 · 非安装工序':'';
+ by('orbit').disabled=walking||mode==='slice';
+ by('levels').disabled=walking||mode==='shell';
+}
+function enterWalk(){
+ resetCamera();walking=true;exploded=false;moveTo(0);changeMode('hall')
+}
+by('walk').onclick=()=>{
+ if(!walking)return enterWalk();
+ leaveTour();resetCamera();changeMode('hall')
+};
+by('nextStop').onclick=()=>moveTo((station+1)%stops.length);
+by('parts').onclick=()=>{
+ stopMove();walking=false;exploded=!exploded;resetCamera();changeMode('hall')
+};
+function walkCamera(w,h){
+ const u=U(chosen.section)+walkU,r=u/210,t=heading+orbit;
+ const dir=plus(mul([Math.cos(r),0,Math.sin(r)],-Math.cos(t)),mul([-Math.sin(r),0,Math.cos(r)],Math.sin(t)));
+ const axisZ=plus(mul(dir,Math.cos(tilt)),[0,Math.sin(tilt),0]),axisX=unit(cross(axisZ,[0,1,0])),axisY=cross(axisX,axisZ);
+ const eye=xyz(u,roomBase+.32,walkD),focal=Math.min(w*.69,h*.88)*scale;
+ return {axisX,axisY,axisZ,eye,focal,project:p=>{let a=sub(p,eye),z=dot(a,axisZ);return [w/2+dot(a,axisX)*focal/z,h/2-dot(a,axisY)*focal/z,z]}}
+}
+function canWalk(u,d){
+ const aisle=Math.abs(u)<51&&d>-.96&&d<6.26;
+ const branch=Math.abs(u+20)<2.85&&d>5.7&&d<29.5;
+ if(!aisle&&!branch)return false;
+ if(Math.abs(u)<2.86&&d>.47&&d<4.96)return false;
+ // Vertical supports at the gallery side.
+ if(d>6.02&&Math.abs(u+20)>3&&((u+55.55)%12)<2.4)return false;
+ return true
+}
+function walkTick(time){
+ if(!walking||!held.size)return stopMove();
+ const dt=previousTime?Math.min(100,time-previousTime):27;previousTime=time;
+ const forward=+held.has('w')-held.has('s'),right=+held.has('d')-held.has('a'),t=heading+orbit;
+ const speed=dt*.008/Math.max(1,Math.hypot(forward,right));
+ const u=walkU+(-Math.cos(t)*forward-Math.sin(t)*right)*speed;
+ const d=walkD+(Math.sin(t)*forward-Math.cos(t)*right)*speed;
+ if(canWalk(u,walkD))walkU=u;
+ if(canWalk(walkU,d))walkD=d;
+ drawArch();stepFrame=requestAnimationFrame(walkTick)
+}
+function down(k){held.add(k);if(!stepFrame)stepFrame=requestAnimationFrame(walkTick)}
+const moveKey=e=>({ArrowUp:'w',ArrowLeft:'a',ArrowDown:'s',ArrowRight:'d'})[e.key]||e.key.toLowerCase();
+window.addEventListener('keydown',e=>{
+ if(!walking||by('sheet').open||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
+ const k=moveKey(e);if(!['w','a','s','d'].includes(k))return;
+ e.preventDefault();down(k)
+});
+window.addEventListener('keyup',e=>held.delete(moveKey(e)));
+for(const btn of document.querySelectorAll('[data-step]')){
+ btn.onpointerdown=e=>{btn.setPointerCapture(e.pointerId);down(btn.dataset.step)};
+ btn.onlostpointercapture=btn.onpointercancel=btn.onpointerup=()=>held.delete(btn.dataset.step)
+}
+window.addEventListener('blur',stopMove);
+document.addEventListener('visibilitychange',stopMove);
+
 let engine,frameKey='';
 try{engine=setup3D(by('gpu'))}catch(e){console.error(e)}
 if(!engine){
@@ -619,13 +977,14 @@ if(!engine){
 let orbit=0,tilt=0,scale=1,pan=[0,0],camera,meshKey='',roomBase=0,oldDevices;
 function resetCamera(){stopSpin();orbit=0;tilt=0;scale=1;pan=[0,0]}
 function getCamera(w,h){
+ if(walking)return walkCamera(w,h);
  const block=mode==='block',hall=mode==='hall',s=chosen.section,mobile=w<650;
- const y0=block?.84-U(s)/210:hall?1.98-U(s)/210:.37;
- const yaw=y0+orbit,pitch=clampValue((hall?.13:block?.21:.325)+tilt,hall?-.6:-.18,1.43);
+ const y0=block?.84-U(s)/210:hall?1.98-U(s)/210:mode==='field'?.60:.37;
+ const yaw=y0+orbit,pitch=clampValue((hall?.13:block?.21:mode==='field'?.42:.325)+tilt,hall?-.6:-.18,1.43);
  const target=hall?xyz(U(s),roomBase+1.12,3.1):block?xyz(U(s),67,15):[0,68,-1];
  const base=hall?10.5:block?323:614;
  const dist=base/scale;
- const focal=hall?Math.min(w*.86,h*.95):Math.min((w-(mobile?48:90))/(block?175:471),(h-(mobile?155:112))/(block?225:286))*base;
+ const focal=hall?Math.min(w*.86,h*.95)*(exploded?.75:1):Math.min((w-(mobile?48:90))/(block?175:471),(h-(mobile?155:112))/(block?225:286))*base;
  const offset=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)];
  const axisX=[Math.cos(yaw),0,-Math.sin(yaw)],axisZ=mul(offset,-1),axisY=cross(axisX,axisZ);
  const shift=plus(mul(axisX,-(pan[0]-(mobile?14:0))*dist/focal),mul(axisY,(pan[1]+(mobile?9:1))*dist/focal));
@@ -649,16 +1008,22 @@ function drawArch(){
  by('gpu').hidden=mode==='slice';by('model').dataset.view=mode;
  if(mode==='slice'){backdrop(c,w,h);drawSection(c,w,h);return}
  const block=mode==='block',hall=mode==='hall';
- const key=[mode,block||hall?chosen.section.id:0,hall?chosen.id:0,mode==='open'?Math.ceil(+by('cut').value*.51):0].join('/');
+ const key=mode==='field'?['field',fieldVersion,day,by('gain').value].join('/'):[mode,exploded,block||hall?chosen.section.id:0,hall?chosen.id:0,mode==='open'?Math.ceil(+by('cut').value*.51):0].join('/');
  let mesh;
  if(meshKey!==key||oldDevices!==devices){
-   mesh=createDam();meshKey=key;roomBase=mesh.base;oldDevices=devices;
+   mesh=mode==="field"?fieldMesh():createDam();meshKey=key;roomBase=mesh.base;oldDevices=devices;
  }
  camera=getCamera(w,h);
- const renderKey=[key,w,h,devicePixelRatio,orbit,tilt,scale,...pan].join('/');
+ const renderKey=[key,w,h,devicePixelRatio,orbit,tilt,scale,walking,walkU,walkD,heading,...pan].join('/');
  if(mesh||renderKey!==frameKey){engine.render(camera,w,h,mesh);frameKey=renderKey}
  const project=camera.project;
+ if(mode==='field'){fieldOverlay(c,w,h,project);return}
  if(hall){
+   if(walking){
+     path(c,[[w*.5-5,h*.5],[w*.5+5,h*.5]],null,'#ffffffa8',1.5);
+     path(c,[[w*.5,h*.5-5],[w*.5,h*.5+5]],null,'#ffffffa8',1.5);
+     return
+   }
    const gradient=c.createRadialGradient(w*.5,h*.48,60,w*.5,h*.5,w*.67);
    gradient.addColorStop(0,'#00000000');gradient.addColorStop(1,'#040c1ac9');
    c.fillStyle=gradient;c.fillRect(0,0,w,h);
@@ -666,7 +1031,7 @@ function drawArch(){
      const u=U(chosen.section),inv=chosen.type==='IP',p=chosen.type==='P';
      const parts=p?[[0,1.5,'测压管',-1],[1.6,2.8,'读数面板',1]]:[[0,inv?8.74:2.35,inv?'浮体':'悬挂重锤',-1],[1.5,4.54,'测读装置',1],[0,inv?1.7:7,'垂线',-1]];
      for(const [du,z,name,dir] of parts){
-       const [x,y,depth]=project(xyz(u+du,roomBase-3+z,p&&du?1.36:3.46));
+       const [x,y,depth]=project(xyz(u+du+(exploded&&du?1.8:0),roomBase-3+z+(exploded&&!du&&z<3&&!inv?-.18:0),p&&du?(exploded?-.60:1.36):3.46));
        if(depth<1||x<8||x>w-15||y<32||y>h-12)continue;
        const tx=clampValue(x+dir*145,65,w-113),ty=clampValue(y-19,83,h-70);
        path(c,[[x,y],[tx-dir*52,ty],[tx,ty]],null,'#d9edf9',1.1);
@@ -674,7 +1039,7 @@ function drawArch(){
        boxLabel(c,name,tx,ty,'#d9edf9')
      }
    }
-   boxLabel(c,chosen.id+' · 仪器原理示意',w/2,h-65,colors[chosen.type]);return
+   boxLabel(c,chosen.id+' · 仪器原理示意',w/2,h-89,colors[chosen.type]);return
  }
  if(lines&&mode!=='shell'&&w>610){
    const edge=block?U(chosen.section)+24:200;
@@ -743,7 +1108,7 @@ view.onpointermove=e=>{
    if(!start)return;
    const dx=e.clientX-start.x,dy=e.clientY-start.y;
    if(start.shift&&mode!=='hall')pan=[start.pan[0]+dx,start.pan[1]+dy];
-   else{orbit=start.orbit-dx*.006;tilt=clampValue(start.tilt+dy*.005,-.75,1.3)}
+   else{orbit=start.orbit+(walking?1:-1)*dx*.006;tilt=clampValue(start.tilt+dy*.005,walking?-1.25:-.75,1.3)}
    redraw();return;
  }
  const m=hitTest(e);view.style.cursor=m?'pointer':mode==='slice'?'default':'grab';
@@ -759,19 +1124,20 @@ view.onpointerleave=()=>by('tip').style.display='none';
 function magnify(f){scale=clampValue(scale*f,.64,mode==='hall'?2.3:5);redraw()}
 view.onwheel=e=>{if(mode!=='slice'){e.preventDefault();magnify(Math.exp(-e.deltaY*.0013))}};
 by('more').onclick=()=>magnify(1.2);by('less').onclick=()=>magnify(1/1.2);
-by('reset').onclick=()=>{resetCamera();for(const k in visible)visible[k]=true;lines=true;changeMode(mode)};
+by('reset').onclick=()=>{if(walking)return moveTo(0);resetCamera();for(const k in visible)visible[k]=true;lines=true;changeMode(mode)};
 by('expand').onclick=()=>{document.body.classList.toggle('wide');redraw()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!by('sheet').open){document.body.classList.remove('wide');redraw()}});
 by('levels').onclick=()=>{lines=!lines;changeMode(mode)};
 document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{const key=b.dataset.kind;visible[key]=!visible[key];changeMode(mode)});
 function changeMode(next){
+ const was=mode;
  if(!engine)next='slice';
- if(mode!==next)resetCamera();
+ if(mode!==next){resetCamera();leaveTour();stop()}
  mode=next;by('tip').style.display='none';
  for(const b of document.querySelectorAll('[data-mode]'))b.classList.toggle('on',b.dataset.mode===mode);
  for(const b of document.querySelectorAll('[data-kind]'))b.classList.toggle('off',!visible[b.dataset.kind]);
  by('orbit').disabled=mode==='slice';
- by('levels').classList.toggle('on',lines);by('levels').disabled=mode==='shell';by('levels').title=mode==='hall'?'部件标注':'高程参考线';
+ by('levels').classList.toggle('on',lines&&mode!=='field');by('levels').disabled=mode==='shell';by('levels').title=mode==='hall'?'部件标注':'高程参考线';
  for(const id of ['more','less'])by(id).disabled=mode==='slice';
  by('cutbox').hidden=!['shell','open'].includes(mode);
  document.querySelector('.legend').hidden=['shell','hall'].includes(mode);
@@ -780,6 +1146,18 @@ function changeMode(next){
  if(!engine)by('render').textContent='WebGL 2 不可用 · 二维示意';
  by('hint').textContent=mode==='slice'?'点击测点查看记录':mode==='hall'?'拖动环视 · 滚轮缩放':'拖动旋转 · 滚轮缩放 · 右键平移';
  by('locate').lastChild.textContent=mode==='block'?'全坝':'定位';
+ const field=mode==='field';
+ by('fieldTools').hidden=by('scaleBar').hidden=!field;
+ by('context').hidden=field;
+ if(field){
+   by('render').textContent='Y 位移插值 · 正向假设沿模型 Z 轴';
+   document.querySelector('.legend').hidden=true;
+   by('levels').disabled=true;
+   updateField()
+ }
+ showTour();
+ if(field)by('levels').disabled=true;
+ if(was!==mode){interval=null;plot()}
  drawArch()
 }
 by('cut').oninput=()=>{by('extent').textContent=by('cut').value+'%';if((+by('cut').value===0)!==(mode==='shell'))changeMode(+by('cut').value?'open':'shell');else redraw()};
@@ -851,6 +1229,14 @@ function validate(d){
     const rows=d.validation[n];
     if(!Array.isArray(rows)||rows.length!==4||rows.some(r=>!Array.isArray(r)||r.length!==3||!r.every(Number.isFinite)))throw Error('模型验证字段不符');
   }
+  if(d.fit){
+    const a=d.dates.indexOf(d.fit.start),b=d.dates.indexOf(d.fit.end);
+    if(a<0||b<=a)throw Error('回算日期不符');
+    for(const key of methods)for(const n of d.names){
+      const col=d.fit.models[key][n];
+      if(!Array.isArray(col)||col.length!==b-a+1||!col.every(Number.isFinite))throw Error('回算数据不符');
+    }
+  }
   return d;
 }
 let archive,devices,chosen,day,timer,interval;
@@ -876,7 +1262,7 @@ function makeDevices(data){
 const clockText=t=>t.padStart(5,'0');
 function readAt(key,i){return archive.values[key][i];}
 function useArchive(data,initial=false){
-  validate(data);stop();
+  validate(data);stop();leaveTour();
   interval=null;archive=data;devices=makeDevices(data);day=data.dates.length-1;
   by('day').min=data.dates[0];by('day').max=data.dates.at(-1);
   by('seek').max=day;by('duration').textContent=data.names.length+' 通道 · '+data.dates.length.toLocaleString('en-US')+' 天';
@@ -885,9 +1271,11 @@ function useArchive(data,initial=false){
     '数据来自本地档案。按日期关联，每条测线与上游水位的采集时刻分别保留。测点读数和水位按原始数值显示，原表未标明单位。高程参考线与历史读数分开展示。';
   by('zone').replaceChildren(...sections.map(g=>new Option(g.name,g.id)));
   by('exportArchive').disabled=!!data.demo;
+  initField();
   select(devices.find(d=>d.id==='PL3-3')||devices[0]);
 }
 function select(d){
+  if(mode==='hall'&&chosen!==d)leaveTour();
   chosen=d;visible[d.type]=true;reveal();
   by('zone').value=d.section.id;
   const buttons=devices.filter(item=>item.section===d.section).reverse().map(item=>{
@@ -925,9 +1313,10 @@ function showDay(i){
     const span=document.createElement(j===1?'strong':'span');span.textContent=str;
     by('summary').append(span);
   }
-  sparkline();plot();
+  sparkline();plot();if(mode==="field"){updateField();redraw()}
 }
 function plot(){
+  if(mode==="field"&&residualMode()&&chosen.type!=="P")return plotFit();
   const {ctx:c,w,h}=surface(by('series'));
   const n=archive.dates.length,count=Math.min(n,+by('period').value||n);
   const retain=interval&&interval.end-interval.start+1===count&&day>=interval.start&&day<=interval.end;
@@ -954,9 +1343,10 @@ function plot(){
 function stop(){clearInterval(timer);timer=null;by('play').textContent='播放';}
 by('play').onclick=()=>{
   if(timer)return stop();
-  if(day===archive.dates.length-1)showDay(0);
+  const [first,last]=mode==='field'&&residualMode()?fitLimits():[0,archive.dates.length-1];
+  if(day<first||day>=last)showDay(first);
   by('play').textContent='暂停';
-  timer=setInterval(()=>{showDay(day+1);if(day===archive.dates.length-1)stop();},140);
+  timer=setInterval(()=>{showDay(day+1);if(day>=last)stop();},mode==="field"?260:140);
 };
 by('zone').onchange=e=>select(devices.filter(d=>d.section.id===+e.target.value&&d.type==='PL').at(-1));
 by('period').onchange=plot;
@@ -1054,7 +1444,8 @@ function sparkline(){
 // A shared view link selects only a camera mode. It never includes a point or observation.
 function openLinkedView(){
  const requested=location.hash.slice(1);
- if(['block','hall','shell','slice','open'].includes(requested)&&engine){
+ if(['block','hall','shell','slice','open','field','walk'].includes(requested)&&engine){
+   if(requested==='walk'){changeMode('hall');enterWalk();return}
    if(requested==='shell')by('cut').value=0;
    if(requested==='open')reveal();
    changeMode(requested)

@@ -37,6 +37,14 @@ function validate(d){
     const rows=d.validation[n];
     if(!Array.isArray(rows)||rows.length!==4||rows.some(r=>!Array.isArray(r)||r.length!==3||!r.every(Number.isFinite)))throw Error('模型验证字段不符');
   }
+  if(d.fit){
+    const a=d.dates.indexOf(d.fit.start),b=d.dates.indexOf(d.fit.end);
+    if(a<0||b<=a)throw Error('回算日期不符');
+    for(const key of methods)for(const n of d.names){
+      const col=d.fit.models[key][n];
+      if(!Array.isArray(col)||col.length!==b-a+1||!col.every(Number.isFinite))throw Error('回算数据不符');
+    }
+  }
   return d;
 }
 let archive,devices,chosen,day,timer,interval;
@@ -62,7 +70,7 @@ function makeDevices(data){
 const clockText=t=>t.padStart(5,'0');
 function readAt(key,i){return archive.values[key][i];}
 function useArchive(data,initial=false){
-  validate(data);stop();
+  validate(data);stop();leaveTour();
   interval=null;archive=data;devices=makeDevices(data);day=data.dates.length-1;
   by('day').min=data.dates[0];by('day').max=data.dates.at(-1);
   by('seek').max=day;by('duration').textContent=data.names.length+' 通道 · '+data.dates.length.toLocaleString('en-US')+' 天';
@@ -71,9 +79,11 @@ function useArchive(data,initial=false){
     '数据来自本地档案。按日期关联，每条测线与上游水位的采集时刻分别保留。测点读数和水位按原始数值显示，原表未标明单位。高程参考线与历史读数分开展示。';
   by('zone').replaceChildren(...sections.map(g=>new Option(g.name,g.id)));
   by('exportArchive').disabled=!!data.demo;
+  initField();
   select(devices.find(d=>d.id==='PL3-3')||devices[0]);
 }
 function select(d){
+  if(mode==='hall'&&chosen!==d)leaveTour();
   chosen=d;visible[d.type]=true;reveal();
   by('zone').value=d.section.id;
   const buttons=devices.filter(item=>item.section===d.section).reverse().map(item=>{
@@ -111,9 +121,10 @@ function showDay(i){
     const span=document.createElement(j===1?'strong':'span');span.textContent=str;
     by('summary').append(span);
   }
-  sparkline();plot();
+  sparkline();plot();if(mode==="field"){updateField();redraw()}
 }
 function plot(){
+  if(mode==="field"&&residualMode()&&chosen.type!=="P")return plotFit();
   const {ctx:c,w,h}=surface(by('series'));
   const n=archive.dates.length,count=Math.min(n,+by('period').value||n);
   const retain=interval&&interval.end-interval.start+1===count&&day>=interval.start&&day<=interval.end;
@@ -140,9 +151,10 @@ function plot(){
 function stop(){clearInterval(timer);timer=null;by('play').textContent='播放';}
 by('play').onclick=()=>{
   if(timer)return stop();
-  if(day===archive.dates.length-1)showDay(0);
+  const [first,last]=mode==='field'&&residualMode()?fitLimits():[0,archive.dates.length-1];
+  if(day<first||day>=last)showDay(first);
   by('play').textContent='暂停';
-  timer=setInterval(()=>{showDay(day+1);if(day===archive.dates.length-1)stop();},140);
+  timer=setInterval(()=>{showDay(day+1);if(day>=last)stop();},mode==="field"?260:140);
 };
 by('zone').onchange=e=>select(devices.filter(d=>d.section.id===+e.target.value&&d.type==='PL').at(-1));
 by('period').onchange=plot;
@@ -240,7 +252,8 @@ function sparkline(){
 // A shared view link selects only a camera mode. It never includes a point or observation.
 function openLinkedView(){
  const requested=location.hash.slice(1);
- if(['block','hall','shell','slice','open'].includes(requested)&&engine){
+ if(['block','hall','shell','slice','open','field','walk'].includes(requested)&&engine){
+   if(requested==='walk'){changeMode('hall');enterWalk();return}
    if(requested==='shell')by('cut').value=0;
    if(requested==='open')reveal();
    changeMode(requested)

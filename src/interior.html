@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>李家峡 · 三维结构监测 | DamBreak Lab</title>
+<title>李家峡 · 三维巡检与变形 | DamBreak Lab</title>
 <style>/*interiorStyle*/</style>
 <header>
 <a href="monitor.html"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M2 11L16 4L30 11L16 18Z M2 17L16 24L30 17 M2 23L16 30L30 23"/></svg>DamBreak Lab</a>
@@ -11,10 +11,16 @@
 <section id="model">
 <div id="view"><canvas id="gpu"></canvas><canvas id="dam" aria-label="交互模型，可拖动旋转、滚轮缩放、点击测点"></canvas><div id="tip"></div></div>
 <div class="title"><h1>李家峡双曲拱坝</h1><small id="render">三维结构示意 · 非实时</small></div>
-<div id="modes"><button data-mode="shell">外观</button><button data-mode="open">剖开</button><button data-mode="block">坝段</button><button data-mode="hall">廊道</button><button data-mode="slice">剖面图</button></div>
+<div id="modes"><button data-mode="shell">外观</button><button data-mode="open">剖开</button><button data-mode="block">坝段</button><button data-mode="hall">廊道</button><button data-mode="field">变形</button><button data-mode="slice">剖面图</button></div>
 <div id="rail"><button id="reset" title="恢复视角" aria-label="恢复视角"><i data-i="home"></i></button><button id="orbit" aria-label="自动环视" aria-pressed="false" title="自动环视"><i data-i="orbit"></i></button><button id="more" title="放大" aria-label="放大"><i data-i="plus"></i></button><button id="less" title="缩小" aria-label="缩小"><i data-i="minus"></i></button><button id="levels" title="高程参考线" aria-label="高程参考线"><i data-i="level"></i></button><button id="expand" title="展开模型" aria-label="展开模型"><i data-i="expand"></i></button></div>
 <div class="legend"><button data-kind="PL"><b></b>正垂线</button><button data-kind="IP"><b></b>倒垂线</button><button data-kind="P"><b></b>扬压力示意</button></div>
 <div id="cutbox"><label for="cut">剖开范围</label><input type="range" id="cut" min="0" max="100" value="80"><output id="extent"></output></div>
+<div id="tour" hidden>
+<div id="tourTools"><button id="walk">步行巡检</button><button id="parts">拆解仪器</button><button id="nextStop">下一站 →</button></div>
+<div id="steps" hidden><button data-step="w">↑</button><button data-step="a">←</button><button data-step="s">↓</button><button data-step="d">→</button></div>
+<div id="stationNote"></div>
+</div>
+<div id="scaleBar" hidden><span id="low"></span><b></b><span id="high"></span><small id="scaleInfo">全段色标 · 虚线为参考轮廓</small></div>
 <div id="hint"></div>
 </section>
 <section class="inspect">
@@ -24,6 +30,13 @@
 <div class="row"><div id="reading"></div><span class="space"></span><canvas id="spark" title="截至所选日期，最近 90 天原值趋势"></canvas></div>
 <div id="stamp"></div></div>
 <div id="context"></div>
+<div id="fieldTools" hidden>
+<div class="row"><select id="palette" aria-label="色标范围"><option value="fixed">全段色标</option><option value="today">当日色标</option></select><span class="space"></span><select id="quantity" aria-label="显示量"></select></div>
+<div class="row" id="refRow"><label for="refDay">基准日</label><input type="date" id="refDay"><button id="makeRef">设为当日</button></div>
+<div class="row"><label for="gain">显示增益</label><input type="range" id="gain" min="0" max="300" step="10" value="100"><output id="rate">100%</output></div>
+<div id="fieldRead"></div><small id="boundary"></small>
+<div class="row"><button id="peak">定位最大差值</button><button id="saveField">导出对照</button></div>
+</div>
 <div class="actions"><button id="quality"><i data-i="review"></i>数据复核</button><button id="compare">验证结果</button></div>
 </section></div>
 <section class="time">
@@ -34,6 +47,9 @@
 </main>
 <dialog id="sheet"><div class="row"><h2 id="heading"></h2><span class="space"></span><button id="close" aria-label="关闭">×</button></div>
 <section id="documentation">
+<p><b>建筑与巡检</b>　分缝、交通支洞、排水设施、廊道及设备均为教学建模。巡检可用 WASD 或方向键移动、拖动看向不同位置。仪器拆解仅说明部件关系。</p>
+<p><b>变形示意</b>　Y 位移差取当日减基准日，残差取观测减模型回算。验证段采用同日环境量，不能解读为提前预报。各通道按日对齐，采集时刻可能不同。无单位、正方向和安装坐标依据，图中统一假设正值沿模型 Z 轴，箭头仅表示标量的正负与相对大小。</p>
+<p>虚线为未变形轮廓。表面按示意位置的弧长与高程做反距离平方插值，显示增益仅改变几何偏移。全段色标按全部通道与有效日期计算最大绝对差。当日色标只取当日最大值，颜色和几何增益随日调整，不宜跨日比较。没有对应记录时不补值。曲面没有经过力学校核，不能用来判读安全等级。</p>
 <p>坝体按双曲拱坝绘制，参考坝高 155 m、坝顶宽 8 m、坝底宽 45 m。拱圈形状、坝段接缝、廊道、岩层及仪器位置为示意。厚度和内部空间为便于观察有所放大。</p>
 <p>参考 2005 年公开论文的历史记录，扬压力监测涉及 2 035、2 059、2 087、2 114、2 150 m 五层，共 43 孔。图中每层仅以一个紫点说明观测类型，未载入孔位图或扬压力实测值。图中标尺用于说明相对高度，无法据此确定各垂线测点的埋设高程。正、倒垂线按所属分组和编号示意排列。圆弧近似坝体，测点透显。廊道采用最近参考层的教学场景，设备已放大，不代表实际埋设位置。</p>
 <p id="provenance"></p>

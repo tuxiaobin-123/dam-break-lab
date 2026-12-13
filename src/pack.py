@@ -23,4 +23,4 @@ monitor=scripts(['monitor','analysis','workspace','splats'])
 page('monitor',body,monitor+'\n;(()=>{\n'+shared+'\n'+read('stage.js')+'\n})();')
 
 cutaway=read('interior.html').replace('/*interiorStyle*/', read('interior.css'))
-page('interior',cutaway,scripts(['arch','mesh','viewport','interior']))
+page('interior',cutaway,scripts(['arch','mesh','studio','viewport','interior']))

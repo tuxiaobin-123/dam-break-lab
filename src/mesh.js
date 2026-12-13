@@ -46,6 +46,14 @@ function createDam(){
  for(let l=minU,i=0;l<maxU-.01;l+=step,i++){
    const r=Math.min(l+step,maxU),u=(l+r)/2;
    const open=seg||close||Math.abs(u)<cut;
+   const portal=close&&Math.abs(u-mid+20)<5;
+   if(!close&&i%4===0){
+     // Separated contraction joints, recessed seal and cap.
+     const edge=open?(y=>Math.min(outer(y)-1.65,front(y)-.87)):y=>front(y)-.15;
+     for(let z=0;z<155;z+=5)if(!open||!levels.some(h=>h-3<z+5&&h+7>z))
+       piece(l-.11,l+.14,z,z+5,y=>edge(y)-.42,edge,0x1e3546,2);
+     piece(l-.12,l+.13,155.76,155.82,-4.18,4.18,ink,2)
+   }
    const shaft=sections.some(s=>Math.abs(U(s)-u)<4.1);
    const col=[0xbcc4c4,0xb1bec0,0xb8c0bc,0xc4c9c6][Math.floor(i/4)%4];
    const a=l+(i%4===0?.078:0);
@@ -121,9 +129,11 @@ function createDam(){
     piece(l,r,y-1.2,y-.3,end-.5,end+.35,0xc9d4d4,1);
     piece(l,r,y+.01,y+.04,end-2,end-1.8,ochre);
     piece(l,r,y+.02,y+.04,-1.6,-1.49,white);
+    if(!portal){
     for(const h of [1.05,1.8])piece(l,r,y+h,y+h+.12,end-.3,end-.14,ochre,2);
     piece(l,l+.125,y,y+1.9,end-.28,end-.12,ochre,2);
-    if(i%(close?6:3)===0&&!shaft){
+    }
+    if(i%(close?6:3)===0&&!shaft&&!portal){
       piece(l,l+1.3,y,y+9.55,end-1.7,end-.18,0xb2c2c5,1);
       piece(l,l+1.3,y+7.8,y+9.5,-3,end-.3,0x708291,1);
       piece(l,l+.83,y,y+9.5,-2.8,-2.1,0xadb4b4,1)
@@ -135,6 +145,15 @@ function createDam(){
       piece(l+.24,l+.5,y+.2,y+7.7,-2.76,-2.31,steel,2);
     }
     if(close){
+      // Slotted drain, removable grilles and cable supports.
+      piece(l,r,y+.04,y+.055,5.1,5.87,0x12222c,2);
+      for(let q=0;q<8;q++)piece(l+q*.25,l+q*.25+.074,y+.056,y+.086,5.1,5.87,steel,2);
+      for(const d of [5.05,5.86])piece(l,r,y+.04,y+.106,d,d+.08,white,2);
+      if(i%4===0){
+       piece(l,l+.1,y+8.4,y+8.57,.48,3.4,steel,2);
+       piece(l,l+.1,y+8.48,y+9.55,3.28,3.42,steel,2)
+      }
+      if(!portal){
       piece(l,r,y,y+9.6,8.5,9.2,0x687984,1);
       piece(l,r,y+.15,y+.78,8.35,8.49,ink,2);
       piece(l,r,y+4,y+4.45,8.42,8.51,0x126977,1);
@@ -144,6 +163,7 @@ function createDam(){
         piece(l,l+.24,y,y+9.5,7.9,8.52,steel,2);
         piece(l+.25,l+.55,y+2.4,y+7.5,8.05,8.44,ink,2);
         piece(l+.28,l+.52,y+2.5,y+7.4,8.02,8.06,0xffe5bd,3);
+      }
       }
       if(i===0||Math.abs(r-maxU)<.01){
         piece(l,l+.2,y,y+9.8,-3,9,0x556979,1);
@@ -188,10 +208,47 @@ function createDam(){
    }
  }
  if(close){
+   // Horseshoe-shaped access adit. The door opens into a walkable curved vault.
+   const foot=base-3,entry=mid-20;
+   function sectionArc(d,r,a){return xyz(entry+r*Math.cos(a),foot+4.1+r*Math.sin(a),d)}
+   for(let j=0;j<6;j++){
+      const start=7+j*4,last=start+4;
+      piece(entry-5,entry+5,foot-.48,foot-.01,start,last,0x647783,1);
+      for(const side of [-1,1]){
+        const edge=entry+side*4.96;
+        piece(edge-.13,edge+.13,foot,foot+4.12,start,last,0x8598a6,1);
+        piece(edge-.32,edge+.32,foot,foot+4.12,start,start+.35,steel,2);
+        for(const h of [.6,1,1.4])piece(edge-.42,edge+.42,foot+h,foot+h+.14,start,last,h===1?ochre:steel,2);
+        const x=entry+side*3.3;
+        piece(x-.1,x+.1,foot+.035,foot+.06,start,last-.48,ochre,3);
+        piece(edge-.54,edge+.54,foot+2.2,foot+3.6,start+.1,start+.26,lightColor,3)
+      }
+      for(let k=0;k<20;k++){
+        const a=k*Math.PI/20,b=(k+1)*Math.PI/20;
+        const arch=(r,d,q)=>sectionArc(d,r,q);
+        quad(arch(5,start,a),arch(5,start,b),arch(5,last,b),arch(5,last,a),0x7d9199,1);
+        quad(arch(4.72,start,a),arch(4.72,start,b),arch(4.72,start+.35,b),arch(4.72,start+.35,a),steel,2);
+        quad(arch(4.72,start,a),arch(4.72,start,b),arch(5,start,b),arch(5,start,a),0xa6b5be,2);
+        if(j===0)quad(arch(4.99,start,a),arch(4.99,start,b),xyz(entry+5*Math.cos(b),foot+9.56,start),xyz(entry+5*Math.cos(a),foot+9.56,start),0x74909d,1);
+      }
+      piece(entry-.6,entry+.6,foot+8.13,foot+8.32,start+.5,start+2.6,lightColor,3);
+   }
+   piece(entry-5,entry+5,foot,foot+9.2,30.8,31,ink,1);
+   for(let j=-1;j<=1;j++){
+     const x=entry+2.5*j;
+     piece(x-1.15,x+1.15,foot,foot+5.7,29.9,30.8,steel,2);
+     piece(x-1,x+1,foot+.15,foot+5.53,29.84,29.91,0x9fb2b6,2);
+     piece(x-.84,x+.84,foot+3.2,foot+4.94,29.79,29.85,ink,2);
+     for(let k=0;k<4;k++)piece(x-.64+k*.36,x-.49+k*.36,foot+3.65,foot+3.84,29.73,29.81,k===0?0x64f5c8:ochre,3);
+     for(let k=0;k<7;k++)piece(x-.8,x+.74,foot+.42+k*.16,foot+.51+k*.16,29.79,29.85,ink,2)
+   }
    // Enlarged instructional sensor assembly, independent of unknown survey coordinates.
    const x=mid,y=base-3,d=3.46,inv=chosen.type==='IP',pore=chosen.type==='P';
    const color=inv?0xffbb45:pore?0xc0a6ff:0x51ebd0;
-   const cylinder=(a,b,r,k,m=2)=>tube(x,d,y+a,y+b,r,k,m,40);
+   const cylinder=(a,b,r,k,m=2)=>{
+     const shift=!exploded?0:a>=6?.72:a>=.4&&a<3&&b<4?-.20:0;
+     tube(x,d,y+a+shift,y+b+shift,r,k,m,40)
+   };
    cylinder(0,.25,1.42,steel);cylinder(.25,.38,1.2,ink);
    for(let i=0;i<8;i++)tube(x+1.29*Math.sin(.7854*i),d+1.29*Math.cos(.7854*i),y+.22,y+.37,.086,white,2,6);
    if(!pore){
@@ -207,20 +264,21 @@ function createDam(){
      cylinder(.25,3.6,.54,steel);cylinder(3,3.24,.65,ochre)
    }
    for(const side of [-1,1]){
-     const l=x+side*1.5;
+     const l=x+side*(exploded?3.3:1.5);
      piece(l-.14,l+.14,y,y+5.2,d-.15,d+.15,steel,2);
      piece(l-.42,l+.42,y+3.88,y+4.88,d-.5,d+.5,0x253843,2);
      piece(l-.47,l+.47,y+4.52,y+4.62,d-.53,d+.53,color,3);
      piece(l-.4,l+.4,y+3.5,y+3.92,d-.5,d+.5,white,2)
    }
    for(const side of [-1,1]){
-     const l=x+side*1.5;
+     const l=x+side*(exploded?3.3:1.5);
      piece(l-.31,l+.31,y,y+.17,d-.42,d+.42,0xb6bec0,2);
      piece(l-.57,l+.57,y+3.63,y+3.83,d-.54,d+.55,ink,2);
      piece(l-.37,l+.37,y+4.88,y+5.02,d-.38,d+.38,0x526e75,2);
      for(const t of [-1,1])tube(l+t*.32,d-.48,y+4.78,y+4.97,.054,white,2,8);
      for(let j=0;j<15;j++)piece(l-.155,l+.155,y+1.2+j*.127,y+1.225+j*.127,d-.18,d-.15,j%5===0?ochre:ink,2);
    }
+   const cabinetStart=vertices.length;
    for(let j=0;j<4;j++)tube(x+1.14+j*.24,d-2.07,y+.12,y+2.22,.067,j===0?ochre:ink,2,8);
    piece(x-1.88,x+1.88,y+3.44,y+3.64,d+.32,d+.69,steel,2);
    piece(x+1.34,x+1.68,y+2.87,y+3.08,d-1.97,d,steel,2);
@@ -230,6 +288,12 @@ function createDam(){
    for(let j=0;j<8;j++)piece(x+1.11,x+2.04,y+2.57+j*.075,y+2.6+j*.075,d-2.59,d-2.56,ink);
    for(let j=0;j<3;j++)piece(x+2.34,x+2.39,y+2.25,y+2.38,d-2.31+j*.24,d-2.19+j*.24,[ochre,white,color][j],3);
 
+   if(exploded){
+     const delta=sub(xyz(x+3.4,y,d-4.2),xyz(x+1.6,y,d-2.05));
+     for(let j=cabinetStart;j<vertices.length;j+=10){
+        vertices[j]+=delta[0];vertices[j+1]+=.48;vertices[j+2]+=delta[2]
+     }
+   }
  }
  return {data:new Float32Array(vertices),base};
 }
@@ -239,9 +303,9 @@ function setup3D(canvas){
  const vertex=`#version 300 es
  layout(location=0)in vec3 pos;layout(location=1)in vec3 normal;layout(location=2)in vec4 tint;
  uniform vec3 eye,axisX,axisY,axisZ; uniform vec2 lens;uniform bool sun;
- out vec3 P,N;flat out vec4 C;out vec3 uv;
+ out vec3 P,N;flat out vec4 C;out vec4 fieldTint;out vec3 uv;
  void main(){
- P=pos;N=normal;C=tint;
+ P=pos;N=normal;C=tint;fieldTint=tint;
  vec3 V=pos-eye;
  float z=dot(V,axisZ);
  vec3 S=normalize(vec3(-0.45,0.88,0.45)),R=normalize(cross(vec3(0,1,0),S)),T=cross(S,R);
@@ -252,7 +316,7 @@ function setup3D(canvas){
  }`;
  const frag=`#version 300 es
  precision highp float;
- in vec3 P,N,uv;flat in vec4 C;
+ in vec3 P,N,uv;flat in vec4 C;in vec4 fieldTint;
  uniform bool inside;uniform vec3 eye; uniform sampler2D noiseMap;uniform highp sampler2DShadow shadowMap;
  out vec4 pixel;
  float grain(vec2 k){return texture(noiseMap,k/256.).r-.5;}
@@ -296,12 +360,23 @@ function setup3D(canvas){
  vec3 rgb=C.rgb*(lighting*(1.+g-seam))+spec*occ;
  rgb+=.075*pow(1.-max(0.,dot(v,n)),4.)*vec3(.6,.82,1.);
  if(inside){
+   if(depth>8.6){
+     float lamp=abs(mod(depth-7.,4.)-1.5);
+     rgb=C.rgb*(vec3(.44,.57,.71)+vec3(.53,.42,.24)/(1.+lamp*lamp))*(1.+.52*g);
+   }
    rgb*=.87;
 
    rgb*=.83+.17*smoothstep(.1,1.25,abs(depth+2.8));
    if(m==2.)rgb+=.12*pow(abs(n.x),4.);
  }
  if(m==3.)rgb=C.rgb*1.18;
+ if(m>8.4){
+   float band=(fieldTint.a-9.)*12.5;
+   float contour=(1.-smoothstep(.006,.017+fwidth(band)*.5,abs(fract(band+.5)-.5)))*smoothstep(0.003,0.012,fwidth(band));
+   float grid=max(line(u/16.),line(P.y/12.));
+   float shade=.71+.21*abs(n.z)+.14*max(0.,dot(n,normalize(vec3(-.6,.55,.7))));
+   rgb=fieldTint.rgb*shade*(1.-.14*grid-.19*contour);
+ }
  pixel=vec4(rgb,1.);
  }`;
  function program(fs){
@@ -333,9 +408,10 @@ function setup3D(canvas){
   if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)}
   if(mesh){
    gl.bufferData(gl.ARRAY_BUFFER,mesh.data,gl.STATIC_DRAW);count=mesh.data.length/10;
+   if(mode!=='field'){
    gl.useProgram(shadow);gl.uniform1i(gl.getUniformLocation(shadow,'sun'),1);
    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,2048,2048);
-   gl.clear(gl.DEPTH_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,count);
+   gl.clear(gl.DEPTH_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,count);}
   }
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);
   gl.useProgram(main);

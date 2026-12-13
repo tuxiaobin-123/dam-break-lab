@@ -60,3 +60,21 @@ dialog p{color:#bed0df;line-height:1.75}table{width:100%;border-collapse:collaps
 #rail button[aria-pressed=true]{background:#1d3f45;color:var(--a)}
 @media(min-width:971px) and (max-width:1080px){#modes button{padding:6px 8px}}
 @media(max-width:680px){#rail{top:53%}}
+#model[data-view=field] #hint,#model[data-view=hall] #hint{display:none}
+#tourTools,#steps,#scaleBar,#stationNote{position:absolute;z-index:2}
+#tourTools{left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:5px;white-space:nowrap;padding:5px;background:#091320da;border-radius:10px}
+#stationNote{left:18px;top:84px;max-width:48%;font-size:12px;line-height:1.8;background:#071623e8;border:1px solid #416471;border-radius:8px;padding:8px 13px;white-space:pre-line;pointer-events:none}
+#stationNote:empty{display:none}#steps{left:18px;bottom:18px;display:grid;grid-template-columns:repeat(3,35px);gap:3px}
+#steps button{justify-content:center;height:34px;background:#132330e6;touch-action:none;user-select:none}
+#steps button:first-child{grid-column:2}#steps button:nth-child(2){grid-column:1}
+#scaleBar{bottom:16px;display:flex;align-items:center;gap:8px;left:50%;transform:translateX(-50%);font:12px ui-monospace,monospace;white-space:nowrap}
+#scaleBar b{height:7px;width:clamp(115px,16vw,246px);background:linear-gradient(90deg,#2475e1,#63cbf3,#cfdfdf,#feba65,#fe563a);border-radius:3px}
+#scaleBar small{font:12px system-ui;color:#a8bece}
+#fieldTools{display:grid;gap:8px;font-size:13px}#fieldTools small{color:#a7bdd0;line-height:1.55}
+#fieldTools .row{gap:6px}#fieldTools button,#fieldTools input,#quantity{padding:5px 6px;font-size:12px}
+#fieldTools button{flex:1;justify-content:center}#refDay{width:130px}#fieldRead{font-size:13px;white-space:pre-line;color:#ffce8c;line-height:1.6}
+#rate{min-width:37px}#model[data-view=field] .title small{color:#ffce8c}
+#model[data-view=field]+.inspect{gap:9px}
+@media(max-width:1240px){#modes button{padding:5px 8px}}
+@media(max-width:760px){#modes button{padding:5px 6px}#scaleBar small{display:none}#steps{bottom:68px;left:9px}#stationNote{top:105px;left:9px;max-width:80%;font-size:11px;padding:4px 9px}#tourTools button{font-size:12px;padding:6px 9px}#tourTools{bottom:8px}}
+@media(min-width:761px) and (max-width:1140px){#steps{bottom:77px}}

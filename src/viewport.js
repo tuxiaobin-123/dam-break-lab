@@ -8,13 +8,14 @@ if(!engine){
 let orbit=0,tilt=0,scale=1,pan=[0,0],camera,meshKey='',roomBase=0,oldDevices;
 function resetCamera(){stopSpin();orbit=0;tilt=0;scale=1;pan=[0,0]}
 function getCamera(w,h){
+ if(walking)return walkCamera(w,h);
  const block=mode==='block',hall=mode==='hall',s=chosen.section,mobile=w<650;
- const y0=block?.84-U(s)/210:hall?1.98-U(s)/210:.37;
- const yaw=y0+orbit,pitch=clampValue((hall?.13:block?.21:.325)+tilt,hall?-.6:-.18,1.43);
+ const y0=block?.84-U(s)/210:hall?1.98-U(s)/210:mode==='field'?.60:.37;
+ const yaw=y0+orbit,pitch=clampValue((hall?.13:block?.21:mode==='field'?.42:.325)+tilt,hall?-.6:-.18,1.43);
  const target=hall?xyz(U(s),roomBase+1.12,3.1):block?xyz(U(s),67,15):[0,68,-1];
  const base=hall?10.5:block?323:614;
  const dist=base/scale;
- const focal=hall?Math.min(w*.86,h*.95):Math.min((w-(mobile?48:90))/(block?175:471),(h-(mobile?155:112))/(block?225:286))*base;
+ const focal=hall?Math.min(w*.86,h*.95)*(exploded?.75:1):Math.min((w-(mobile?48:90))/(block?175:471),(h-(mobile?155:112))/(block?225:286))*base;
  const offset=[Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)];
  const axisX=[Math.cos(yaw),0,-Math.sin(yaw)],axisZ=mul(offset,-1),axisY=cross(axisX,axisZ);
  const shift=plus(mul(axisX,-(pan[0]-(mobile?14:0))*dist/focal),mul(axisY,(pan[1]+(mobile?9:1))*dist/focal));
@@ -38,16 +39,22 @@ function drawArch(){
  by('gpu').hidden=mode==='slice';by('model').dataset.view=mode;
  if(mode==='slice'){backdrop(c,w,h);drawSection(c,w,h);return}
  const block=mode==='block',hall=mode==='hall';
- const key=[mode,block||hall?chosen.section.id:0,hall?chosen.id:0,mode==='open'?Math.ceil(+by('cut').value*.51):0].join('/');
+ const key=mode==='field'?['field',fieldVersion,day,by('gain').value].join('/'):[mode,exploded,block||hall?chosen.section.id:0,hall?chosen.id:0,mode==='open'?Math.ceil(+by('cut').value*.51):0].join('/');
  let mesh;
  if(meshKey!==key||oldDevices!==devices){
-   mesh=createDam();meshKey=key;roomBase=mesh.base;oldDevices=devices;
+   mesh=mode==="field"?fieldMesh():createDam();meshKey=key;roomBase=mesh.base;oldDevices=devices;
  }
  camera=getCamera(w,h);
- const renderKey=[key,w,h,devicePixelRatio,orbit,tilt,scale,...pan].join('/');
+ const renderKey=[key,w,h,devicePixelRatio,orbit,tilt,scale,walking,walkU,walkD,heading,...pan].join('/');
  if(mesh||renderKey!==frameKey){engine.render(camera,w,h,mesh);frameKey=renderKey}
  const project=camera.project;
+ if(mode==='field'){fieldOverlay(c,w,h,project);return}
  if(hall){
+   if(walking){
+     path(c,[[w*.5-5,h*.5],[w*.5+5,h*.5]],null,'#ffffffa8',1.5);
+     path(c,[[w*.5,h*.5-5],[w*.5,h*.5+5]],null,'#ffffffa8',1.5);
+     return
+   }
    const gradient=c.createRadialGradient(w*.5,h*.48,60,w*.5,h*.5,w*.67);
    gradient.addColorStop(0,'#00000000');gradient.addColorStop(1,'#040c1ac9');
    c.fillStyle=gradient;c.fillRect(0,0,w,h);
@@ -55,7 +62,7 @@ function drawArch(){
      const u=U(chosen.section),inv=chosen.type==='IP',p=chosen.type==='P';
      const parts=p?[[0,1.5,'测压管',-1],[1.6,2.8,'读数面板',1]]:[[0,inv?8.74:2.35,inv?'浮体':'悬挂重锤',-1],[1.5,4.54,'测读装置',1],[0,inv?1.7:7,'垂线',-1]];
      for(const [du,z,name,dir] of parts){
-       const [x,y,depth]=project(xyz(u+du,roomBase-3+z,p&&du?1.36:3.46));
+       const [x,y,depth]=project(xyz(u+du+(exploded&&du?1.8:0),roomBase-3+z+(exploded&&!du&&z<3&&!inv?-.18:0),p&&du?(exploded?-.60:1.36):3.46));
        if(depth<1||x<8||x>w-15||y<32||y>h-12)continue;
        const tx=clampValue(x+dir*145,65,w-113),ty=clampValue(y-19,83,h-70);
        path(c,[[x,y],[tx-dir*52,ty],[tx,ty]],null,'#d9edf9',1.1);
@@ -63,7 +70,7 @@ function drawArch(){
        boxLabel(c,name,tx,ty,'#d9edf9')
      }
    }
-   boxLabel(c,chosen.id+' · 仪器原理示意',w/2,h-65,colors[chosen.type]);return
+   boxLabel(c,chosen.id+' · 仪器原理示意',w/2,h-89,colors[chosen.type]);return
  }
  if(lines&&mode!=='shell'&&w>610){
    const edge=block?U(chosen.section)+24:200;
@@ -132,7 +139,7 @@ view.onpointermove=e=>{
    if(!start)return;
    const dx=e.clientX-start.x,dy=e.clientY-start.y;
    if(start.shift&&mode!=='hall')pan=[start.pan[0]+dx,start.pan[1]+dy];
-   else{orbit=start.orbit-dx*.006;tilt=clampValue(start.tilt+dy*.005,-.75,1.3)}
+   else{orbit=start.orbit+(walking?1:-1)*dx*.006;tilt=clampValue(start.tilt+dy*.005,walking?-1.25:-.75,1.3)}
    redraw();return;
  }
  const m=hitTest(e);view.style.cursor=m?'pointer':mode==='slice'?'default':'grab';
@@ -148,19 +155,20 @@ view.onpointerleave=()=>by('tip').style.display='none';
 function magnify(f){scale=clampValue(scale*f,.64,mode==='hall'?2.3:5);redraw()}
 view.onwheel=e=>{if(mode!=='slice'){e.preventDefault();magnify(Math.exp(-e.deltaY*.0013))}};
 by('more').onclick=()=>magnify(1.2);by('less').onclick=()=>magnify(1/1.2);
-by('reset').onclick=()=>{resetCamera();for(const k in visible)visible[k]=true;lines=true;changeMode(mode)};
+by('reset').onclick=()=>{if(walking)return moveTo(0);resetCamera();for(const k in visible)visible[k]=true;lines=true;changeMode(mode)};
 by('expand').onclick=()=>{document.body.classList.toggle('wide');redraw()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!by('sheet').open){document.body.classList.remove('wide');redraw()}});
 by('levels').onclick=()=>{lines=!lines;changeMode(mode)};
 document.querySelectorAll('[data-kind]').forEach(b=>b.onclick=()=>{const key=b.dataset.kind;visible[key]=!visible[key];changeMode(mode)});
 function changeMode(next){
+ const was=mode;
  if(!engine)next='slice';
- if(mode!==next)resetCamera();
+ if(mode!==next){resetCamera();leaveTour();stop()}
  mode=next;by('tip').style.display='none';
  for(const b of document.querySelectorAll('[data-mode]'))b.classList.toggle('on',b.dataset.mode===mode);
  for(const b of document.querySelectorAll('[data-kind]'))b.classList.toggle('off',!visible[b.dataset.kind]);
  by('orbit').disabled=mode==='slice';
- by('levels').classList.toggle('on',lines);by('levels').disabled=mode==='shell';by('levels').title=mode==='hall'?'部件标注':'高程参考线';
+ by('levels').classList.toggle('on',lines&&mode!=='field');by('levels').disabled=mode==='shell';by('levels').title=mode==='hall'?'部件标注':'高程参考线';
  for(const id of ['more','less'])by(id).disabled=mode==='slice';
  by('cutbox').hidden=!['shell','open'].includes(mode);
  document.querySelector('.legend').hidden=['shell','hall'].includes(mode);
@@ -169,6 +177,18 @@ function changeMode(next){
  if(!engine)by('render').textContent='WebGL 2 不可用 · 二维示意';
  by('hint').textContent=mode==='slice'?'点击测点查看记录':mode==='hall'?'拖动环视 · 滚轮缩放':'拖动旋转 · 滚轮缩放 · 右键平移';
  by('locate').lastChild.textContent=mode==='block'?'全坝':'定位';
+ const field=mode==='field';
+ by('fieldTools').hidden=by('scaleBar').hidden=!field;
+ by('context').hidden=field;
+ if(field){
+   by('render').textContent='Y 位移插值 · 正向假设沿模型 Z 轴';
+   document.querySelector('.legend').hidden=true;
+   by('levels').disabled=true;
+   updateField()
+ }
+ showTour();
+ if(field)by('levels').disabled=true;
+ if(was!==mode){interval=null;plot()}
  drawArch()
 }
 by('cut').oninput=()=>{by('extent').textContent=by('cut').value+'%';if((+by('cut').value===0)!==(mode==='shell'))changeMode(+by('cut').value?'open':'shell');else redraw()};
