@@ -1,0 +1,9 @@
+const fs=require('fs');
+current=simulate();
+build();fs.writeFileSync('base.bin',new Float32Array(base));console.log('triangles',base.length/21);fs.writeFileSync('gate.bin',gateMesh());
+let info=[];
+current.frames.forEach((f,i)=>{
+ let v=waterMesh(f);fs.writeFileSync("mesh/spr"+i+".bin",droplets(f));fs.writeFileSync("mesh/field"+i+".bin",field(f));if(!v.every(Number.isFinite))throw Error('nan');
+ fs.writeFileSync('mesh/'+i+'.bin',v);info.push([f.t,f.area,f.speed,f.front,f.volume]);
+});
+fs.writeFileSync('info.json',JSON.stringify(info))

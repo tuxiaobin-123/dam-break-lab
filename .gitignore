@@ -1,0 +1,8 @@
+/build/
+/frames/
+*.blend
+*.blend1
+*.mp4
+*.wav
+.DS_Store
+__pycache__/
