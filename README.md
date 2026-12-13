@@ -4,9 +4,9 @@
 
 **[水工程安全监控 · Monitoring workspace](https://tuxiaobin-123.github.io/dam-break-lab/monitor.html)**
 
-**[李家峡 · 坝体内部观测](https://tuxiaobin-123.github.io/dam-break-lab/interior.html)**
+**[李家峡 · 坝体内部观测](https://tuxiaobin-123.github.io/dam-break-lab/interior.html)**　[廊道与仪器](https://tuxiaobin-123.github.io/dam-break-lab/interior.html#hall)　[独立坝段](https://tuxiaobin-123.github.io/dam-break-lab/interior.html#block)
 
-在「坝体内部」旋转剖开拱坝，点选测站，再切到横剖面查看正、倒垂线。公开版仅含合成序列，内部布置为教学示意。个人档案可在本地浏览器载入，页面不会上传记录。高程参考层和仪器编号无法确定实际安装坐标。页面未接入电站实时系统。
+在「坝体内部」拖动旋转、滚轮或双指缩放，右键平移。点选测站后按「定位」单独观察坝段，选「廊道」环视放大的仪器原理场景，选「剖面图」查看正、倒垂线。WebGL 2 绘制参数化曲面、廊道与装置，测点标注透显。无 WebGL 2 时保留二维剖面与数据工具。公开版仅含合成序列，内部布置为教学示意。个人档案可在本地浏览器载入，页面不会上传记录。高程参考层和仪器编号无法确定实际安装坐标。页面未接入电站实时系统。
 
 在三维山谷中点选 D-02，点「定位最大误差」，再从「预警复核」回看缺测日。三个示意测点各有 180 天合成记录。导入 CSV 后，页面会显示独立的本地测点。坐标需另行登记。数据仅保存在本次页面会话中。
 

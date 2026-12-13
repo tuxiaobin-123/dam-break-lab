@@ -1,27 +1,33 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>李家峡 · 坝体内部观测 | DamBreak Lab</title>
+<title>李家峡 · 三维结构监测 | DamBreak Lab</title>
 <style>/*interiorStyle*/</style>
-<header><a id="back" href="monitor.html">‹　DamBreak Lab</a><span>结构监测　/　坝体内部</span><button id="refs">资料依据</button><button id="import">载入档案</button></header>
+<header>
+<a href="monitor.html"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M2 11L16 4L30 11L16 18Z M2 17L16 24L30 17 M2 23L16 30L30 23"/></svg>DamBreak Lab</a>
+<span class="crumb">结构监测　 /　 李家峡双曲拱坝</span><span class="space"></span>
+<span id="badge"></span><button id="refs">资料依据</button><button id="import"><i data-i="file"></i>载入档案</button>
+</header>
 <main>
-<div class="row title"><h1>李家峡双曲拱坝</h1><span id="badge"></span><span class="note">内部布置为教学示意 · 非实时</span><span class="space"></span><button id="prev" aria-label="前一日">‹</button><input type="date" id="day" aria-label="档案日期"><button id="next" aria-label="后一日">›</button></div>
 <div class="top">
 <section id="model">
-<div class="tools row"><div class="group" id="modes"><button data-mode="shell">坝体外观</button><button data-mode="open">内部透视</button><button data-mode="slice">横剖面</button></div><span class="space"></span><button id="reset">复位</button><button id="more" aria-label="放大">＋</button><button id="less" aria-label="缩小">−</button></div>
-<div id="view"><canvas id="dam" aria-label="拱坝三维剖视，拖动旋转，滚轮缩放，点击测点切换"></canvas><div id="tip"></div></div>
-<div class="row legend"><button data-kind="PL"><i></i>正垂线</button><button data-kind="IP"><i></i>倒垂线</button><button data-kind="P"><i></i>扬压力示意</button><button id="levels">高程参考线</button></div>
-<div class="row cut"><label for="cut">剖开范围</label><input type="range" id="cut" min="0" max="100" value="78"><output id="extent"></output><span id="hint">拖动旋转 · 滚轮缩放</span></div>
+<div id="view"><canvas id="gpu"></canvas><canvas id="dam" aria-label="交互模型，可拖动旋转、滚轮缩放、点击测点"></canvas><div id="tip"></div></div>
+<div class="title"><h1>李家峡双曲拱坝</h1><small id="render">三维结构示意 · 非实时</small></div>
+<div id="modes"><button data-mode="shell">外观</button><button data-mode="open">剖开</button><button data-mode="block">坝段</button><button data-mode="hall">廊道</button><button data-mode="slice">剖面图</button></div>
+<div id="rail"><button id="reset" title="恢复视角" aria-label="恢复视角"><i data-i="home"></i></button><button id="orbit" aria-label="自动环视" aria-pressed="false" title="自动环视"><i data-i="orbit"></i></button><button id="more" title="放大" aria-label="放大"><i data-i="plus"></i></button><button id="less" title="缩小" aria-label="缩小"><i data-i="minus"></i></button><button id="levels" title="高程参考线" aria-label="高程参考线"><i data-i="level"></i></button><button id="expand" title="展开模型" aria-label="展开模型"><i data-i="expand"></i></button></div>
+<div class="legend"><button data-kind="PL"><b></b>正垂线</button><button data-kind="IP"><b></b>倒垂线</button><button data-kind="P"><b></b>扬压力示意</button></div>
+<div id="cutbox"><label for="cut">剖开范围</label><input type="range" id="cut" min="0" max="100" value="80"><output id="extent"></output></div>
+<div id="hint"></div>
 </section>
 <section class="inspect">
-<div class="row"><h2>测点详情</h2><span class="space"></span><select id="zone" aria-label="测线分组"></select></div>
+<div class="row"><h2><i data-i="point"></i>测点详情</h2><span class="space"></span><select id="zone" aria-label="测线分组"></select></div>
 <div id="devices"></div>
-<div class="row" id="pointHead"><strong id="name"></strong><span id="instrument"></span></div>
-<div id="reading"></div>
-<div id="stamp"></div>
+<div class="metric"><div class="row"><strong id="name"></strong><span id="instrument"></span><span class="space"></span><button id="locate"><i data-i="target"></i>定位</button></div>
+<div class="row"><div id="reading"></div><span class="space"></span><canvas id="spark" title="截至所选日期，最近 90 天原值趋势"></canvas></div>
+<div id="stamp"></div></div>
 <div id="context"></div>
-<div class="row"><button id="locate">查看所在剖面</button><button id="compare">验证结果</button><button id="quality">数据复核</button></div>
+<div class="actions"><button id="quality"><i data-i="review"></i>数据复核</button><button id="compare">验证结果</button></div>
 </section></div>
 <section class="time">
-<div class="row"><h2>历史回放</h2><span id="duration"></span><span class="space"></span><select id="period" aria-label="时间范围"><option value="0">全时段</option><option value="365">一年</option><option value="90">90 天</option><option value="30">30 天</option></select><button id="play">播放</button><button id="csv">导出本点</button></div>
+<div class="row"><h2><i data-i="time"></i>历史回放</h2><span id="duration"></span><div class="date row"><button id="prev" aria-label="前一日">‹</button><input type="date" id="day" aria-label="档案日期"><button id="next" aria-label="后一日">›</button></div><span class="space"></span><select id="period" aria-label="时间范围"><option value="0">全时段</option><option value="365">一年</option><option value="90">90 天</option><option value="30">30 天</option></select><button id="play">播放</button><button id="csv"><i data-i="save"></i>导出本点</button></div>
 <div id="summary" class="row"></div><canvas id="series" aria-label="垂线和水位分轨图，点击定位日期"></canvas>
 <div class="row dateLine"><span id="begin"></span><input type="range" id="seek" min="0" aria-label="历史记录进度"><span id="end"></span></div>
 </section>
@@ -29,7 +35,7 @@
 <dialog id="sheet"><div class="row"><h2 id="heading"></h2><span class="space"></span><button id="close" aria-label="关闭">×</button></div>
 <section id="documentation">
 <p>坝体按双曲拱坝绘制，参考坝高 155 m、坝顶宽 8 m、坝底宽 45 m。拱圈形状、坝段接缝、廊道、岩层及仪器位置为示意。厚度和内部空间为便于观察有所放大。</p>
-<p>参考 2005 年公开论文的历史记录，扬压力监测涉及 2 035、2 059、2 087、2 114、2 150 m 五层，共 43 孔。图中每层仅以一个紫点说明观测类型，未载入孔位图或扬压力实测值。图中标尺用于说明相对高度，无法据此确定各垂线测点的埋设高程。正、倒垂线按所属分组和编号示意排列。</p>
+<p>参考 2005 年公开论文的历史记录，扬压力监测涉及 2 035、2 059、2 087、2 114、2 150 m 五层，共 43 孔。图中每层仅以一个紫点说明观测类型，未载入孔位图或扬压力实测值。图中标尺用于说明相对高度，无法据此确定各垂线测点的埋设高程。正、倒垂线按所属分组和编号示意排列。圆弧近似坝体，测点透显。廊道采用最近参考层的教学场景，设备已放大，不代表实际埋设位置。</p>
 <p id="provenance"></p>
 <p><a href="https://www.yrcti.edu.cn/slgcxy/info/1057/6858.htm" target="_blank" rel="noreferrer">黄河水利职业技术大学 · 李家峡水电站 ↗</a></p>
 <p><a id="literature" href="https://www.mln.com.cn/images/attachment/article/200506%E3%80%8A%E6%B0%B4%E5%8A%9B%E5%8F%91%E7%94%B5%E3%80%8B-%E6%9D%8E%E5%AE%B6%E5%B3%A1%E6%B0%B4%E7%94%B5%E7%AB%99%E5%A4%A7%E5%9D%9D%E5%AE%89%E5%85%A8%E7%9B%91%E6%B5%8B%E8%87%AA%E5%8A%A8%E5%8C%96%E7%B3%BB%E7%BB%9F-%E9%83%AD%E6%99%A8.pdf#page=1" target="_blank" rel="noreferrer">李季等 · 李家峡水电站大坝安全监测自动化系统 ↗</a></p>

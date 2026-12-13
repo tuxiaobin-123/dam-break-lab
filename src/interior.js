@@ -111,7 +111,7 @@ function showDay(i){
     const span=document.createElement(j===1?'strong':'span');span.textContent=str;
     by('summary').append(span);
   }
-  plot();
+  sparkline();plot();
 }
 function plot(){
   const {ctx:c,w,h}=surface(by('series'));
@@ -229,4 +229,22 @@ by('file').onchange=async e=>{
 by('exportArchive').onclick=()=>download('Lijiaxia-archive.json',JSON.stringify(archive),'application/json');
 const embedded=JSON.parse(by('observations').textContent);
 useArchive(embedded||example(),true);
-window.addEventListener('resize',()=>{drawArch();plot();});
+window.addEventListener('resize',()=>{drawArch();sparkline();plot();});
+function sparkline(){
+ const {ctx:c,w,h}=surface(by('spark'));
+ if(chosen.type==='P')return;
+ const data=archive.values[chosen.id].slice(Math.max(0,day-89),day+1).map(Number);
+ const lo=Math.min(...data),diff=Math.max(...data)-lo||1;
+ path(c,data.map((v,i)=>[i*w/(data.length-1||1),h-4-(v-lo)*(h-8)/diff]),null,colors[chosen.type],1.45)
+}
+// A shared view link selects only a camera mode. It never includes a point or observation.
+function openLinkedView(){
+ const requested=location.hash.slice(1);
+ if(['block','hall','shell','slice','open'].includes(requested)&&engine){
+   if(requested==='shell')by('cut').value=0;
+   if(requested==='open')reveal();
+   changeMode(requested)
+ }
+}
+window.addEventListener('hashchange',openLinkedView);
+openLinkedView();
