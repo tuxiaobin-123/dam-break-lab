@@ -24,7 +24,7 @@ const stations = ['左岸坝段','河床坝段','右岸坝段'].map((location, i
   return {name:'D-0'+(index+1),location,source:'合成演示数据',rows};
 });
 function fit(rows) {
-  const split = Math.floor(rows.length*.7);
+  const split = Math.floor(rows.length * 7 / 10);
   const train = rows.map((row,index)=>({row,index})).slice(0,split).filter(item=>item.row.disp!==null);
   if(train.length<8) throw Error('训练段至少需要 8 天有效位移。');
   // Modified Gram-Schmidt. Constant or dependent predictors contribute no extra term.
