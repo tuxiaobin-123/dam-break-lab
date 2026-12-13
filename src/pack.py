@@ -21,3 +21,6 @@ page('index',read('app.html'),legacy+shared+'\n'+read('ui.js'))
 body=read('monitor.html').replace('/*platform*/',read('platform.css'))
 monitor=scripts(['monitor','analysis','workspace','splats'])
 page('monitor',body,monitor+'\n;(()=>{\n'+shared+'\n'+read('stage.js')+'\n})();')
+
+cutaway=read('interior.html').replace('/*interiorStyle*/', read('interior.css'))
+page('interior',cutaway,scripts(['arch','interior']))

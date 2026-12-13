@@ -37,7 +37,7 @@ dialog section{display:none}dialog section.open{display:block}dialog p,dialog .r
 #cloudLayer{position:absolute;inset:0;height:100%;pointer-events:none;opacity:.85}
 </style>
 <header><b><svg viewBox="0 0 36 36" width="32" height="32"><rect width="36" height="36" rx="10" fill="#69e6c5"/><path d="M6 10h10v15M21 10v8q4 7 10 6M6 16h6M6 22h6" fill="none" stroke="#0a2633" stroke-width="3"/></svg>DamBreak Lab</b>
-<nav><button class="active" id="overview">综合监控</button><button data-open="analysis">专业分析</button><button data-open="data">数据接入</button><button data-open="reports">知识与报告</button><a href="index.html">洪水演进 ↗</a></nav>
+<nav><button class="active" id="overview">综合监控</button><a href="interior.html">坝内剖视</a><button data-open="analysis">专业分析</button><button data-open="data">数据接入</button><button data-open="reports">知识与报告</button><a href="index.html">洪水演进 ↗</a></nav>
 <button data-open="assistant" class="primary">监测助手</button></header>
 <main>
 <div class="head title"><h1>水工程安全监控</h1><span id="source"></span><span id="stationNote"></span><select id="station" aria-label="当前测点"></select><input type="date" aria-label="监测日期" id="calendar"></div>
@@ -64,7 +64,7 @@ dialog section{display:none}dialog section.open{display:block}dialog p,dialog .r
 <section id="hydro"><canvas id="hydroPlot"></canvas><p id="hydroNote"></p><button data-open="flood">二维洪水情景</button></section>
 <section id="alerts"><p>选中日期前的累计复核清单，含当日。标准为训练残差标准差的 3 倍，缺测单列。</p><div id="events"></div></section>
 <section id="risk"><div id="evidence"></div><p>这里只筛查数据质量和模型偏差。工程风险等级需要结合工程控制值、巡检和专业复判。</p><button data-open="alerts">回看复核清单</button></section>
-<section id="analysis"><div class="list"><button data-open="clean">位移数据清洗 <i>异常、插补、降噪 →</i></button><button data-open="solid">坝体力学 <i>截面合力与基底应力 →</i></button><button data-open="seep">坝基渗流 <i>二维稳态水头场 →</i></button><button data-open="slope">边坡稳定 <i>瑞典条分与强度折减 →</i></button><button data-open="basin">流域洪水情景 <i>降雨、汇流与出口过程 →</i></button><button data-open="flood">洪水演进 <i>二维水动力与断面过程 →</i></button></div><p>独立教学算例，几何、参数与监测记录分别设置。各项结果供方法比较。</p></section>
+<section id="analysis"><div class="list"><button class="active" id="archLink">李家峡坝内剖视 <i>测点、剖面与档案回放 →</i></button><button data-open="clean">位移数据清洗 <i>异常、插补、降噪 →</i></button><button data-open="solid">坝体力学 <i>截面合力与基底应力 →</i></button><button data-open="seep">坝基渗流 <i>二维稳态水头场 →</i></button><button data-open="slope">边坡稳定 <i>瑞典条分与强度折减 →</i></button><button data-open="basin">流域洪水情景 <i>降雨、汇流与出口过程 →</i></button><button data-open="flood">洪水演进 <i>二维水动力与断面过程 →</i></button></div><p>李家峡剖视可单独载入本地档案。其余算例使用独立参数，不能用于判定李家峡工程安全。</p></section>
 <section id="clean">
 <div class="row"><label>最大线性插补间隔 <input id="maxGap" type="number" min="1" max="30" value="7"> 天</label><label>中值滤波 <select id="window"><option>3</option><option selected>5</option><option>7</option></select> 天</label></div>
 <p id="cleanNote"></p><canvas id="cleanPlot"></canvas><p class="legend"><span>━ 原始</span>　<b>┄ 插补和滤波后</b></p><p>仅双侧有值的短缺口可插补。中值滤波使用对称窗口，中心缺测时保留空值。原始值与残差标记保留在导出表，模型始终使用原始观测训练。</p><button id="exportClean" class="primary">导出处理明细 CSV</button></section>
@@ -515,11 +515,13 @@ function refreshOverview(reset=true){
   Array.from(el('pins').children).forEach((button,i)=>button.classList.toggle('active',i===stationIndex));
   refreshContext();if(reset)resetDraft();
 }
+el('archLink').onclick=()=>window.open('interior.html','_blank','noopener');
 function openPanel(id){
   const dialog=el('sheet');
   dialog.querySelectorAll('section').forEach(s=>s.classList.toggle('open',s.id===id));
   el('sheetTitle').textContent=panels[id];refreshContext();
-  if(['analysis','basin','solid','seep','slope','flood'].includes(id))el('context').textContent='独立教学算例 · 虚构地形与示例参数';
+  if(id==='analysis')el('context').textContent='李家峡结构示意 · 独立教学算例';
+  if(['basin','solid','seep','slope','flood'].includes(id))el('context').textContent='独立教学算例 · 虚构地形与示例参数';
   if(id==='splat')el('context').textContent='本地三维数据 · 正交投影';
   if(!dialog.open)dialog.showModal();
   dialog.scrollTop=0;

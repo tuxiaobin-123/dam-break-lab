@@ -37,11 +37,13 @@ function refreshOverview(reset=true){
   Array.from(el('pins').children).forEach((button,i)=>button.classList.toggle('active',i===stationIndex));
   refreshContext();if(reset)resetDraft();
 }
+el('archLink').onclick=()=>window.open('interior.html','_blank','noopener');
 function openPanel(id){
   const dialog=el('sheet');
   dialog.querySelectorAll('section').forEach(s=>s.classList.toggle('open',s.id===id));
   el('sheetTitle').textContent=panels[id];refreshContext();
-  if(['analysis','basin','solid','seep','slope','flood'].includes(id))el('context').textContent='独立教学算例 · 虚构地形与示例参数';
+  if(id==='analysis')el('context').textContent='李家峡结构示意 · 独立教学算例';
+  if(['basin','solid','seep','slope','flood'].includes(id))el('context').textContent='独立教学算例 · 虚构地形与示例参数';
   if(id==='splat')el('context').textContent='本地三维数据 · 正交投影';
   if(!dialog.open)dialog.showModal();
   dialog.scrollTop=0;
